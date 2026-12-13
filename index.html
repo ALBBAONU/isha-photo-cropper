@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電腦測驗大頭照自動擷取系統（純前端網頁版）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F4F7F5; --panel:#FFFFFF; --soft:#F8FAF8; --ink:#1D2521; --muted:#66706B;
+  --line:#DDE4DE; --line-strong:#BAC8BF; --primary:#0F6E56; --primary-weak:#E5F4EF;
+  --amber:#C77A1B; --red:#D84E45; --charcoal:#202725;
+}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button,input{font:inherit}
+.hdr{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800}
+.logo::before{content:'測';width:34px;height:34px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:900}
+.logo span{color:var(--primary)}
+.badge-web{font-size:11px;background:#E8F0FE;color:#1A56DB;padding:3px 8px;border-radius:999px;font-weight:800}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:flex;background:#EEF2EF;border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
+.seg button{border:none;background:transparent;padding:5px 11px;border-radius:6px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer}
+.seg button.active{background:var(--charcoal);color:#fff}
+.ubtn{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ubtn:hover{background:var(--soft)}
+.ubtn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.ubtn.primary:hover{background:#0B5744}
+.ubtn.primary:disabled{opacity:.45;cursor:not-allowed}
+.ubtn.dark{background:var(--charcoal);border-color:var(--charcoal);color:#fff}
+
+.wrap{max-width:1480px;margin:0 auto;padding:22px}
+.dropzone{background:#fff;border:2px dashed var(--line-strong);border-radius:14px;padding:34px 24px;text-align:center;cursor:pointer;transition:.18s;margin-bottom:20px}
+.dropzone.dragover{border-color:var(--primary);background:var(--primary-weak)}
+.dropzone h2{font-size:18px;color:var(--primary);margin-bottom:8px}
+.dropzone p{font-size:13px;color:var(--muted);line-height:1.6}
+.file-pill-list{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.file-pill{background:var(--primary-weak);color:var(--primary);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800}
+
+.progress-card{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:20px}
+.progress-card.show{display:block}
+.prog-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;margin-bottom:8px}
+.prog-track{width:100%;height:10px;background:#E5ECE8;border-radius:999px;overflow:hidden}
+.prog-fill{height:100%;width:0%;background:var(--primary);transition:width .25s ease}
+
+.result-hdr{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.result-hdr.show{display:flex}
+.filter-bar{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;align-items:center;flex-wrap:wrap;gap:10px}
+.filter-bar.show{display:flex}
+.filter-bar label.flbl{font-size:12px;font-weight:800;color:var(--primary);white-space:nowrap}
+.filter-input{flex:1;min-width:210px;height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;font-size:13px}
+.filter-btn{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
+.filter-btn:hover{background:var(--soft)}
+.filter-btn.apply{background:var(--primary);border-color:var(--primary);color:#fff}
+.filter-btn.apply:hover{background:#0B5744}
+.filter-chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{padding:5px 12px;border-radius:999px;background:var(--primary-weak);color:var(--primary);font-size:12px;font-weight:800}
+.pill.warn{background:#FFF3E0;color:var(--amber)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.04);transition:opacity .15s,filter .15s}
+.card.warn{border:2px solid var(--red);background:#FFFDFC}
+.card.excluded{opacity:.42;filter:grayscale(65%);border-style:dashed}
+body.only-selected .card.excluded{display:none}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);gap:6px}
+.sel-wrap{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.sel-wrap input[type="checkbox"]{width:16px;height:16px;accent-color:var(--primary);cursor:pointer}
+.pg-tag{font-weight:800;color:var(--ink);background:#EEF2EF;padding:3px 8px;border-radius:6px}
+.photo-wrap{width:100%;height:252px;background:#F0F4F1;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:8px}
+.photo-stage{position:relative;height:100%;aspect-ratio:413/531}
+.photo-stage img{width:100%;height:100%;object-fit:cover;border:1px solid #CCC}
+.edited-badge{display:none;position:absolute;top:6px;right:6px;background:var(--primary);color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px}
+.edited-badge.show{display:inline-block}
+.guide-overlay{position:absolute;inset:0;pointer-events:none;display:none}
+body.show-guides .guide-overlay{display:block}
+.g-top{position:absolute;left:0;right:0;top:9.5%;border-top:1.5px dashed #111}
+.g-mid{position:absolute;top:0;bottom:0;left:50%;border-left:1.5px dashed rgba(226,75,74,0.85)}
+.g-chin{position:absolute;left:0;right:0;top:79%;border-top:1.5px dashed #2E7D32}
+.id-snip{background:var(--soft);border:1px dashed var(--line-strong);border-radius:6px;padding:8px;text-align:center}
+.snip-label{font-size:11px;color:var(--muted);margin-bottom:4px;text-align:left}
+.id-snip img{max-width:100%;max-height:58px;object-fit:contain}
+.warn-box{font-size:12px;color:#B71C1C;background:#FFEBEE;padding:7px 10px;border-radius:6px;font-weight:700}
+.name-row{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.fname-input{flex:1;padding:6px 8px;border:1px solid var(--line-strong);border-radius:6px;font-size:14px;font-weight:700;color:var(--primary)}
+.crop-btn{width:100%;padding:8px 10px;border:1px solid var(--primary);border-radius:8px;background:var(--primary-weak);color:var(--primary);font-size:12px;font-weight:800;cursor:pointer}
+.crop-btn:hover{background:var(--primary);color:#fff}
+
+/* 手動拉框微調 Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(20,26,23,0.78);z-index:500;display:none;align-items:center;justify-content:center;padding:18px}
+.modal-bg.open{display:flex}
+.modal-box{background:#fff;border-radius:14px;width:min(960px,96vw);max-height:94vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.modal-hdr{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-hdr h2{font-size:16px;color:var(--primary)}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+.modal-body{padding:18px 20px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,0.85fr);gap:20px;align-items:start}
+@media (max-width:760px){.modal-body{grid-template-columns:1fr}}
+.editor-tip{font-size:12px;color:#47544D;background:var(--bg);padding:8px 10px;border-radius:8px;line-height:1.5;margin-bottom:10px}
+.canvas-stage{background:#1C2220;border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:center;user-select:none}
+#cropCanvas{display:block;max-width:100%;max-height:58vh;touch-action:none}
+.preview-pane{display:flex;flex-direction:column;gap:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px}
+.live-preview-box{display:flex;justify-content:center;background:#1F2523;padding:12px;border-radius:8px}
+.live-preview-stage{position:relative;width:190px;aspect-ratio:413/531}
+#livePreviewCanvas{width:100%;height:100%;display:block;border:1px solid rgba(255,255,255,0.25)}
+.live-guides{position:absolute;inset:0;pointer-events:none}
+.ctrl-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.ctrl-row span{width:44px;color:#47544D;font-weight:700}
+.ctrl-row input[type="range"]{flex:1;accent-color:var(--primary)}
+.ctrl-row b{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.nudge-group{display:flex;flex-wrap:wrap;gap:6px}
+.nbtn{padding:5px 9px;border:1px solid var(--line-strong);background:#fff;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
+.nbtn:hover{border-color:var(--primary);color:var(--primary)}
+.lock-row{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer}
+.modal-ftr{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo">電腦測驗<span>大頭照自動擷取系統</span> <span class="badge-web">純前端免安裝版</span></div>
+  <div class="toolbar">
+    <div class="seg" title="選擇匯入的表單類型">
+      <button type="button" id="formExam" class="active" onclick="window.appSetForm('exam')">📋 電測（報名表）</button>
+      <button type="button" id="formProfile" onclick="window.appSetForm('profile')">🪪 學員基本資料表</button>
+    </div>
+    <div class="seg" id="preferSeg" title="電測報名表貼有上下兩張照片時的挑選方式">
+      <button type="button" id="prefBest" class="active" onclick="window.appSetPrefer('best')">✨ 自動挑最清晰乾淨</button>
+      <button type="button" id="prefLower" onclick="window.appSetPrefer('lower')">優先下方</button>
+      <button type="button" id="prefUpper" onclick="window.appSetPrefer('upper')">優先上方</button>
+    </div>
+    <div class="seg" title="輸出解析度">
+      <button type="button" id="dpi300" onclick="window.appSetDpi(300)">300 DPI</button>
+      <button type="button" id="dpi600" class="active" onclick="window.appSetDpi(600)">600 DPI</button>
+    </div>
+    <button type="button" class="ubtn" onclick="document.getElementById('csvInput').click()" title="可選：上傳 CSV/Excel 名單覆蓋檔名">📊 上傳名單（選用）</button>
+    <input type="file" id="csvInput" accept=".csv,.xls,.xlsx" style="display:none">
+    <button type="button" class="ubtn primary" id="runBtn" disabled onclick="window.appRun()">⚡ 一鍵自動裁切與編號</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+    <h2>📁 拖曳或點擊上傳掃描 PDF / 圖片</h2>
+    <p id="modeHint">
+      目前模式：<b>📋 電測（結訓測驗報名表）</b>（大頭照：左側上下格 · 學員編號：右下角）<br>
+      免安裝軟體、全程於本機瀏覽器運算，支援 1 吋／2 吋大頭照、嚴守純實體相紙內裁切。
+    </p>
+    <div class="file-pill-list" id="fileList"></div>
+    <input type="file" id="fileInput" accept=".pdf,image/*" multiple style="display:none">
+  </div>
+
+  <div class="progress-card" id="progressCard">
+    <div class="prog-head">
+      <span id="progText">準備載入 AI 模型...</span>
+      <span id="progPct">0%</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="result-hdr" id="resultHdr">
+    <div class="stats">
+      <span class="pill" id="statTotal">總計 0 頁</span>
+      <span class="pill" id="statSelected">已勾選 0 張</span>
+      <span class="pill" id="statWarn">需留意 0 頁</span>
+      <span class="pill" id="statRoster" style="display:none"></span>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="guideBtn" class="ubtn" onclick="window.appToggleGuides()">📏 顯示構圖參考線</button>
+      <button type="button" id="dlBtn" class="ubtn primary" onclick="window.appDownloadZip()">⬇ 下載已勾選 (.zip)</button>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filterBar">
+    <label class="flbl">🎯 留號／刪號：</label>
+    <div class="seg">
+      <button type="button" id="fltKeep" class="active" onclick="window.appSetFilterMode('keep')">只保留這些號碼（留號）</button>
+      <button type="button" id="fltExclude" onclick="window.appSetFilterMode('exclude')">排除這些號碼（刪號）</button>
+    </div>
+    <input type="text" id="filterInput" class="filter-input" placeholder="輸入號碼或區間，例如：1-10, 15, 22 或 001 005 012" onkeydown="if(event.key==='Enter')window.appApplyFilter()">
+    <button type="button" class="filter-btn apply" onclick="window.appApplyFilter()">套用篩選</button>
+    <button type="button" class="filter-btn" onclick="window.appSelectAll(true)">全選</button>
+    <button type="button" class="filter-btn" onclick="window.appSelectAll(false)">全不選</button>
+    <button type="button" class="filter-btn" onclick="window.appInvertSel()">反選</button>
+    <label class="filter-chk"><input type="checkbox" id="onlySelChk" onchange="document.body.classList.toggle('only-selected', this.checked)"> 👁 只看已勾選</label>
+  </div>
+
+  <div class="grid" id="resultGrid"></div>
+</div>
+
+<!-- 互動式手動拉框微調視窗 -->
+<div class="modal-bg" id="cropModal">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h2 id="modalTitle">✂ 手動拉框微調</h2>
+      <button type="button" class="modal-close" onclick="window.appCloseModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+      <div class="editor-tip" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <span><b>操作方式：</b>拖動綠框的 <b>左右紅色把手</b>、上下把手或四角調整留白，或按住綠框中間平移。</span>
+        <button type="button" id="fullPageToggleBtn" class="nbtn" style="border-color:var(--primary);color:var(--primary);padding:5px 10px" onclick="window.appToggleFullPage()">📄 切換整頁原圖重框</button>
+      </div>
+        <div class="canvas-stage"><canvas id="cropCanvas"></canvas></div>
+      </div>
+      <div class="preview-pane">
+        <h3 style="font-size:13px">即時預覽成品 (413 × 531)</h3>
+        <div class="live-preview-box">
+          <div class="live-preview-stage">
+            <canvas id="livePreviewCanvas" width="413" height="531"></canvas>
+            <div class="live-guides"><div class="g-top"></div><div class="g-mid"></div><div class="g-chin"></div></div>
+          </div>
+        </div>
+        <label class="lock-row"><input type="checkbox" id="lockRatioChk" checked> 鎖定標準比例 (413 : 531)</label>
+        <div id="modalAutoRotHint" style="font-size:11px;color:#0F6E56;background:#E6F2EE;padding:5px 8px;border-radius:6px;display:none"></div>
+        <div class="ctrl-row">
+          <span>旋轉</span>
+          <input type="range" id="modalRotSlider" min="-12" max="12" step="0.5" value="0" oninput="window.appModalRot(this.value)">
+          <b id="modalRotVal">0°</b>
+        </div>
+        <div class="nudge-group">
+          <button type="button" class="nbtn" onclick="window.appNudge(-4,0)">◀ 往左移</button>
+          <button type="button" class="nbtn" onclick="window.appNudge(4,0)">往右移 ▶</button>
+          <button type="button" class="nbtn" onclick="window.appNudge(0,-4)">▲ 往上移</button>
+          <button type="button" class="nbtn" onclick="window.appNudge(0,4)">▼ 往下移</button>
+          <button type="button" class="nbtn" onclick="window.appScale(0.96)">＋ 放大一點</button>
+          <button type="button" class="nbtn" onclick="window.appScale(1.04)">－ 縮小一點</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button type="button" class="ubtn" onclick="window.appResetModal()">↺ 重置回自動裁切</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="ubtn" onclick="window.appCloseModal()">取消</button>
+        <button type="button" class="ubtn primary" onclick="window.appApplyModal()">✓ 套用此張裁切</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script type="module">
+import { FilesetResolver, FaceLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const TARGET_W = 413, TARGET_H = 531, TARGET_RATIO = TARGET_W / TARGET_H;
+const TARGET_TOP_MARGIN = 0.095, TARGET_CHIN_Y_RATIO = 0.79;
+
+let selectedFiles = [], outputDpi = 600, preferSlot = 'best', formMode = 'exam', filterMode = 'keep', rosterNames = [];
+let faceLandmarker = null, ocrWorker = null;
+let items = [], cardStates = [], selectedMask = [], rawImgCache = {}, fullPageImgCache = {}, renderedCanvases = {};
+let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, dragMode = null, dragStart = null, dispW = 0, dispH = 0;
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const csvInput = document.getElementById('csvInput');
+const cropCanvas = document.getElementById('cropCanvas');
+const cropCtx = cropCanvas.getContext('2d');
+const liveCanvas = document.getElementById('livePreviewCanvas');
+const liveCtx = liveCanvas.getContext('2d');
+
+function setProgress(pct, text) {
+  const card = document.getElementById('progressCard');
+  card.classList.add('show');
+  document.getElementById('progText').textContent = text;
+  document.getElementById('progPct').textContent = `${Math.round(pct)}%`;
+  document.getElementById('progFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+window.appSetForm = (m) => {
+  formMode = (m === 'profile') ? 'profile' : 'exam';
+  document.getElementById('formExam').classList.toggle('active', formMode === 'exam');
+  document.getElementById('formProfile').classList.toggle('active', formMode === 'profile');
+  document.getElementById('preferSeg').style.display = (formMode === 'profile') ? 'none' : 'flex';
+  const hints = {
+    exam: '目前模式：<b>📋 電測（結訓測驗報名表）</b>（大頭照：左側上下格 · 學員編號：右下角）<br>免安裝軟體、全程於本機瀏覽器運算，支援 1 吋／2 吋大頭照、嚴守純實體相紙內裁切。',
+    profile: '目前模式：<b>🪪 學員基本資料表</b>（大頭照：中下橫排 4 格自動挑最佳 · 學員編號：左上角座號）<br>無論貼在左兩格或右兩格都會自動偵測裁切，全程於本機瀏覽器運算。'
+  };
+  document.getElementById('modeHint').innerHTML = hints[formMode];
+};
+window.appSetDpi = (d) => {
+  outputDpi = d;
+  document.getElementById('dpi300').classList.toggle('active', d === 300);
+  document.getElementById('dpi600').classList.toggle('active', d === 600);
+};
+window.appSetPrefer = (p) => {
+  preferSlot = p;
+  document.getElementById('prefBest').classList.toggle('active', p === 'best');
+  document.getElementById('prefLower').classList.toggle('active', p === 'lower');
+  document.getElementById('prefUpper').classList.toggle('active', p === 'upper');
+};
+window.appToggleGuides = () => {
+  const on = document.body.classList.toggle('show-guides');
+  document.getElementById('guideBtn').classList.toggle('dark', on);
+};
+
+function handleFiles(fileListObj) {
+  selectedFiles = Array.from(fileListObj || []);
+  document.getElementById('fileList').innerHTML = selectedFiles
+    .map(f => `<span class="file-pill">📄 ${escapeHtml(f.name)} (${(f.size / 1024 / 1024).toFixed(2)} MB)</span>`).join('');
+  document.getElementById('runBtn').disabled = selectedFiles.length === 0;
+}
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+
+csvInput.addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = (ev) => {
+    const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    rosterNames = rows.map(row => {
+      const val = Object.values(row).find(v => String(v ?? '').trim() !== '');
+      return val ? String(val).trim() : '';
+    }).filter(Boolean);
+    const badge = document.getElementById('statRoster');
+    badge.style.display = 'inline-block';
+    badge.textContent = `已套用名單 ${rosterNames.length} 筆`;
+    if (items.length) {
+      items.forEach((it, idx) => {
+        if (rosterNames[idx]) {
+          it.stem = rosterNames[idx];
+          const inp = document.querySelector(`.fname-input[data-idx="${idx}"]`);
+          if (inp) inp.value = rosterNames[idx];
+        }
+      });
+    }
+  };
+  r.readAsArrayBuffer(f);
+});
+
+async function ensureEngines() {
+  if (!faceLandmarker) {
+    setProgress(8, '首次載入 MediaPipe 478 點人臉關鍵點 AI 模型（約 4MB，之後自動快取）...');
+    const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+        delegate: 'CPU'
+      },
+      runningMode: 'IMAGE',
+      numFaces: 4,
+      minFaceDetectionConfidence: 0.25,
+      minFacePresenceConfidence: 0.25
+    });
+  }
+  if (!ocrWorker) {
+    setProgress(18, '首次載入數字 OCR 引擎（Tesseract.js）...');
+    ocrWorker = await Tesseract.createWorker('eng');
+    await ocrWorker.setParameters({
+      tessedit_char_whitelist: '0123456789',
+      tessedit_pageseg_mode: '7'
+    });
+  }
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  return c;
+}
+
+function cloneNoRedInk(srcCanvas) {
+  const w = srcCanvas.width, h = srcCanvas.height;
+  const c = makeCanvas(w, h), ctx = c.getContext('2d');
+  ctx.drawImage(srcCanvas, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (r > 100 && r - Math.max(g, b) > 45) { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function estimatePageSkewDeg(pageCanvas) {
+  const W = pageCanvas.width, H = pageCanvas.height;
+  // 降採樣至寬 360px 做 Min-Pool 並收集深色表格線像素點，掃描 -4.5° ~ +4.5° 找出水平線最銳利的角度（耗時 < 10ms）
+  const sw = Math.min(W, 360), sh = Math.max(1, Math.round(H * (sw / W)));
+  const srcData = pageCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const stepX = W / sw, stepY = H / sh;
+  const ptsX = [], ptsY = [];
+  const mx = Math.max(2, Math.round(sw * 0.02)), my = Math.max(2, Math.round(sh * 0.04));
+  for (let sy = my; sy < sh - my; sy++) {
+    const y0 = Math.floor(sy * stepY), y1 = Math.min(H, Math.ceil((sy + 1) * stepY));
+    for (let sx = mx; sx < sw - mx; sx++) {
+      const x0 = Math.floor(sx * stepX), x1 = Math.min(W, Math.ceil((sx + 1) * stepX));
+      let minLuma = 255;
+      for (let y = y0; y < y1; y += 2) {
+        for (let x = x0; x < x1; x += 2) {
+          const idx = (y * W + x) * 4;
+          const r = srcData[idx], g = srcData[idx + 1], b = srcData[idx + 2];
+          if (r > 100 && r - Math.max(g, b) > 45) continue;
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (luma < minLuma) minLuma = luma;
+        }
+      }
+      if (minLuma < 170) { ptsX.push(sx - sw / 2); ptsY.push(sy - sh / 2); }
+    }
+  }
+  if (ptsX.length < 150) return 0;
+
+  let bestAng = 0, bestScore = -1;
+  const bins = new Int32Array(sh + 80);
+  const off = Math.floor(bins.length / 2);
+  for (let deg = -6.5; deg <= 6.51; deg += 0.3) {
+    const rad = deg * Math.PI / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    bins.fill(0);
+    for (let i = 0; i < ptsX.length; i++) {
+      const yRot = Math.round(ptsY[i] * c - ptsX[i] * s) + off;
+      if (yRot >= 0 && yRot < bins.length) bins[yRot]++;
+    }
+    let score = 0;
+    for (let k = 0; k < bins.length; k++) score += bins[k] * bins[k];
+    if (score > bestScore) { bestScore = score; bestAng = deg; }
+  }
+  return Math.abs(bestAng) >= 0.35 ? bestAng : 0;
+}
+
+function deskewPageCanvas(pageCanvas, forceDeg = null) {
+  const deg = (forceDeg !== null) ? forceDeg : estimatePageSkewDeg(pageCanvas);
+  if (deg === 0) return { canvas: pageCanvas, skewDeg: 0 };
+  const W = pageCanvas.width, H = pageCanvas.height;
+  const out = makeCanvas(W, H), ctx = out.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(-deg * Math.PI / 180);
+  ctx.drawImage(pageCanvas, -W / 2, -H / 2);
+  ctx.restore();
+  return { canvas: out, skewDeg: deg };
+}
+
+function findMainTableBox(pageCanvas) {
+  const W = pageCanvas.width, H = pageCanvas.height;
+  // 使用「Min-Pool（區域取最暗像素）」降採樣，確保影印機 300 DPI 掃描的 1~2px 細黑表格線不變淡消失
+  const sw = Math.min(W, 640);
+  const sh = Math.max(1, Math.round(H * (sw / W)));
+  const srcData = pageCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const smallGray = new Uint8Array(sw * sh);
+  smallGray.fill(255);
+
+  const stepX = W / sw, stepY = H / sh;
+  for (let sy = 0; sy < sh; sy++) {
+    const y0 = Math.floor(sy * stepY), y1 = Math.min(H, Math.ceil((sy + 1) * stepY));
+    for (let sx = 0; sx < sw; sx++) {
+      const x0 = Math.floor(sx * stepX), x1 = Math.min(W, Math.ceil((sx + 1) * stepX));
+      let minLuma = 255;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const idx = (y * W + x) * 4;
+          const r = srcData[idx], g = srcData[idx + 1], b = srcData[idx + 2];
+          if (r > 100 && r - Math.max(g, b) > 45) continue;
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (luma < minLuma) minLuma = luma;
+        }
+      }
+      smallGray[sy * sw + sx] = minLuma;
+    }
+  }
+
+  // 抗歪斜寬帶投影（對 1°~3° 進紙傾斜依然能完整抓到最外側表格線，不會誤跳到內側分隔線！）
+  const mx = Math.max(3, Math.round(sw * 0.01)), my = Math.max(3, Math.round(sh * 0.01));
+  const rowDark = new Float32Array(sh);
+  const colDark = new Float32Array(sw);
+  // 水平方向以 ±3px 帶狀掃描每列，垂直方向以 ±4px 帶狀掃描每行（抗進紙歪斜）
+  for (let y = my; y < sh - my; y++) {
+    let rcnt = 0;
+    const ya = Math.max(my, y - 3), yb = Math.min(sh - my - 1, y + 3);
+    for (let x = mx; x < sw - mx; x++) {
+      let hit = false;
+      for (let yy = ya; yy <= yb; yy++) { if (smallGray[yy * sw + x] < 175) { hit = true; break; } }
+      if (hit) rcnt++;
+    }
+    rowDark[y] = rcnt / (sw - 2 * mx);
+  }
+  for (let x = mx; x < sw - mx; x++) {
+    let ccnt = 0;
+    const xa = Math.max(mx, x - 4), xb = Math.min(sw - mx - 1, x + 4);
+    for (let y = my; y < sh - my; y++) {
+      let hit = false;
+      for (let xx = xa; xx <= xb; xx++) { if (smallGray[y * sw + xx] < 175) { hit = true; break; } }
+      if (hit) ccnt++;
+    }
+    colDark[x] = ccnt / (sh - 2 * my);
+  }
+
+  let ty1 = -1, ty2 = -1;
+  for (let y = Math.round(sh * 0.05); y < Math.round(sh * 0.94); y++) {
+    if (rowDark[y] >= 0.42) {
+      if (ty1 < 0) ty1 = y;
+      ty2 = y;
+    }
+  }
+  let tx1 = -1, tx2 = -1;
+  for (let x = Math.round(sw * 0.012); x < Math.round(sw * 0.988); x++) {
+    if (colDark[x] >= 0.36) {
+      if (tx1 < 0) tx1 = x;
+      tx2 = x;
+    }
+  }
+  // 合理性防呆：若 tx1 超過頁寬 15%（代表誤抓到照片右側的內分隔線而非外框），往左校正回正常 A4 表格外框
+  if (tx1 > sw * 0.15 && tx2 > sw * 0.78) {
+    tx1 = Math.max(Math.round(sw * 0.03), tx2 - Math.round(sw * 0.88));
+  }
+  if (tx1 >= 0 && ty1 >= 0 && (tx2 - tx1) > sw * 0.55 && (ty2 - ty1) > sh * 0.42) {
+    return {
+      x: Math.round(tx1 * stepX), y: Math.round(ty1 * stepY),
+      w: Math.round((tx2 - tx1) * stepX), h: Math.round((ty2 - ty1) * stepY)
+    };
+  }
+  return null;
+}
+
+function detectFacesInCanvas(canvas) {
+  const w = canvas.width, h = canvas.height;
+  let work = canvas, sc = 1;
+  if (Math.min(w, h) < 360) {
+    sc = 360 / Math.min(w, h);
+    work = makeCanvas(w * sc, h * sc);
+    work.getContext('2d').drawImage(canvas, 0, 0, work.width, work.height);
+  }
+  const res = faceLandmarker.detect(work);
+  if (!res || !res.faceLandmarks) return [];
+  return res.faceLandmarks.map(fl => fl.map(lm => ({ x: lm.x * w, y: lm.y * h })));
+}
+
+function extractMetrics(pts) {
+  const avg = (idxs) => {
+    let sx = 0, sy = 0;
+    for (const i of idxs) { sx += pts[i].x; sy += pts[i].y; }
+    return { x: sx / idxs.length, y: sy / idxs.length };
+  };
+  let le = avg([33, 133, 159, 145]), re = avg([362, 263, 386, 374]);
+  if (le.x > re.x) { const tmp = le; le = re; re = tmp; }
+  const rollDeg = Math.atan2(re.y - le.y, re.x - le.x) * 180 / Math.PI;
+  const foreheadY = pts[10].y, chinY = pts[152].y;
+  const leftCheekX = Math.min(pts[234].x, pts[127].x, pts[93].x);
+  const rightCheekX = Math.max(pts[454].x, pts[356].x, pts[323].x);
+  const faceCenterX = 0.55 * ((leftCheekX + rightCheekX) / 2) + 0.45 * ((le.x + re.x) / 2);
+  return {
+    rollDeg, foreheadY, chinY, leftCheekX, rightCheekX, faceCenterX,
+    faceW: Math.max(10, rightCheekX - leftCheekX),
+    faceH: Math.max(12, chinY - foreheadY)
+  };
+}
+
+function estimatePhotoPaperAngle(rawLocalCanvas, m0, searchBounds) {
+  // 偵測「實體貼上的相紙矩形本身」的傾斜角度（正值＝順時針歪斜），徹底解決「人頭微傾但相紙貼歪」造成擺不正的問題（如 002、009、025）
+  const W = rawLocalCanvas.width, H = rawLocalCanvas.height;
+  const clean = cloneNoRedInk(rawLocalCanvas);
+  const data = clean.getContext('2d').getImageData(0, 0, W, H).data;
+  const gray = new Float32Array(W * H);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+  const gAt = (x, y) => gray[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+  const gxAt = (x, y) => Math.abs(
+    gAt(x + 1, y - 1) + 2 * gAt(x + 1, y) + gAt(x + 1, y + 1) -
+    gAt(x - 1, y - 1) - 2 * gAt(x - 1, y) - gAt(x - 1, y + 1)
+  );
+
+  const { sx1, sy1, sx2, sy2 } = searchBounds;
+  const leftLim = Math.max(sx1 + 2, Math.round(m0.faceCenterX - 1.30 * m0.faceW));
+  const rightLim = Math.min(sx2 - 2, Math.round(m0.faceCenterX + 1.30 * m0.faceW));
+  const topLim = Math.max(sy1 + 2, Math.round(m0.foreheadY - 0.95 * m0.faceH));
+  const botLim = Math.min(sy2 - 2, Math.round(m0.chinY + 0.85 * m0.faceH));
+
+  // 取額頭上緣兩側高百分位亮度當純背景基準
+  const bgSamples = [];
+  const bgY1 = Math.max(topLim + 2, Math.round(m0.foreheadY - 0.55 * m0.faceH));
+  const bgY2 = Math.min(botLim - 2, Math.round(m0.foreheadY - 0.05 * m0.faceH));
+  for (let y = bgY1; y < bgY2; y += 2) {
+    for (const off of [0.22, 0.36, 0.50]) {
+      bgSamples.push(
+        gAt(Math.max(leftLim, Math.round(m0.leftCheekX - off * m0.faceW)), y),
+        gAt(Math.min(rightLim - 1, Math.round(m0.rightCheekX + off * m0.faceW)), y)
+      );
+    }
+  }
+  bgSamples.sort((a, b) => a - b);
+  const bgLuma = bgSamples.length ? Math.max(165, bgSamples[Math.floor(bgSamples.length * 0.85)]) : 220;
+  const darkLim = Math.min(185, bgLuma - 38);
+
+  const yStart = Math.max(topLim + 4, Math.round(m0.foreheadY - 0.35 * m0.faceH));
+  const yEnd = Math.min(botLim - 4, Math.round(m0.chinY + 0.12 * m0.faceH));
+  if (yEnd - yStart < 24) return null;
+
+  const numRows = 15;
+  const traceSide = (startX, endX, step) => {
+    const pts = [];
+    for (let k = 0; k < numRows; k++) {
+      const yc = Math.round(yStart + (yEnd - yStart) * (k / (numRows - 1)));
+      const ya = Math.max(topLim, yc - 2), yb = Math.min(botLim, yc + 3);
+      const tot = Math.max(1, yb - ya);
+      let seenBackdrop = false, cleanStreak = 0, refGradSum = 0, refGradCnt = 0, thresh = 30;
+      for (let x = startX; step < 0 ? x > endX : x < endX; x += step) {
+        let darkC = 0, sumG = 0, gxSum = 0;
+        for (let y = ya; y < yb; y++) {
+          const gv = gAt(x, y);
+          sumG += gv; gxSum += gxAt(x, y);
+          if (gv < darkLim) darkC++;
+        }
+        const df = darkC / tot, avgG = sumG / tot, avgGx = gxSum / tot;
+        if (!seenBackdrop) {
+          if (df < 0.20 && avgG > bgLuma - 30) {
+            cleanStreak++; refGradSum += avgGx; refGradCnt++;
+            if (cleanStreak >= 2) {
+              seenBackdrop = true;
+              thresh = Math.max(26, (refGradSum / Math.max(1, refGradCnt)) * 2.8);
+            }
+          } else {
+            cleanStreak = 0; refGradSum = 0; refGradCnt = 0;
+          }
+          continue;
+        }
+        let edgeC = 0;
+        for (let y = ya; y < yb; y++) { if (gxAt(x, y) > thresh) edgeC++; }
+        const ef = edgeC / tot;
+        const medJump = Math.abs(avgG - bgLuma) > 20 && ef > 0.35;
+        if (ef >= 0.50 || df >= 0.40 || medJump) {
+          pts.push({ x, y: yc });
+          break;
+        }
+      }
+    }
+    return pts;
+  };
+
+  // Theil-Sen 強健直線擬合（完全不受零星雜點或陰影缺口干擾）
+  const fitRobustVerticalAngle = (pts) => {
+    if (pts.length < 6) return null;
+    const slopes = [];
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dy = pts[j].y - pts[i].y;
+        if (Math.abs(dy) >= 12) slopes.push((pts[j].x - pts[i].x) / dy);
+      }
+    }
+    if (slopes.length < 5) return null;
+    slopes.sort((a, b) => a - b);
+    const slope = slopes[Math.floor(slopes.length / 2)];
+    const intercepts = pts.map(p => p.x - slope * p.y).sort((a, b) => a - b);
+    const intercept = intercepts[Math.floor(intercepts.length / 2)];
+    let inliers = 0;
+    for (const p of pts) {
+      if (Math.abs(p.x - (slope * p.y + intercept)) <= 2.4) inliers++;
+    }
+    const inlierRatio = inliers / pts.length;
+    const angleDeg = Math.atan2(-slope, 1) * 180 / Math.PI; // 正值＝順時針歪斜
+    if (inlierRatio < 0.65 || Math.abs(angleDeg) > 14) return null;
+    return { angleDeg, inlierRatio, count: inliers };
+  };
+
+  const startLx = Math.max(leftLim + 2, Math.round(m0.leftCheekX - 0.14 * m0.faceW));
+  const startRx = Math.min(rightLim - 3, Math.round(m0.rightCheekX + 0.14 * m0.faceW));
+  const fitL = fitRobustVerticalAngle(traceSide(startLx, leftLim, -1));
+  const fitR = fitRobustVerticalAngle(traceSide(startRx, rightLim - 1, 1));
+
+  if (fitL && fitR && Math.abs(fitL.angleDeg - fitR.angleDeg) <= 2.2) {
+    return { angleDeg: (fitL.angleDeg + fitR.angleDeg) / 2, strong: true };
+  }
+  const best = (fitL && (!fitR || fitL.inlierRatio >= fitR.inlierRatio)) ? fitL : fitR;
+  if (best && best.inlierRatio >= 0.78 && best.count >= 8) {
+    return { angleDeg: best.angleDeg, strong: false };
+  }
+  return null;
+}
+
+function findPhysicalPhotoBounds(localCanvas, m, searchBounds) {
+  const W = localCanvas.width, H = localCanvas.height;
+  const clean = cloneNoRedInk(localCanvas);
+  const data = clean.getContext('2d').getImageData(0, 0, W, H).data;
+  const gray = new Float32Array(W * H);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+
+  const gAt = (x, y) => gray[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+  const gxAt = (x, y) => Math.abs(gAt(x + 1, y - 1) + 2 * gAt(x + 1, y) + gAt(x + 1, y + 1) - gAt(x - 1, y - 1) - 2 * gAt(x - 1, y) - gAt(x - 1, y + 1));
+  const gyAt = (x, y) => Math.abs(gAt(x - 1, y + 1) + 2 * gAt(x, y + 1) + gAt(x + 1, y + 1) - gAt(x - 1, y - 1) - 2 * gAt(x, y - 1) - gAt(x + 1, y - 1));
+
+  const { sx1, sy1, sx2, sy2 } = searchBounds;
+  const leftLim = Math.max(sx1, Math.round(m.faceCenterX - 1.25 * m.faceW));
+  const rightLim = Math.min(sx2, Math.round(m.faceCenterX + 1.25 * m.faceW));
+  const topLim = Math.max(sy1, Math.round(m.foreheadY - 1.15 * m.faceH));
+  const botLim = Math.min(sy2, Math.round(m.chinY + 0.85 * m.faceH));
+  const bandY1 = Math.max(topLim + 2, Math.round(m.foreheadY - 0.30 * m.faceH));
+  const bandY2 = Math.min(botLim - 2, Math.round(m.chinY + 0.05 * m.faceH));
+
+  // 背景基準亮度（改取額頭上緣左右兩側高百分位亮度，徹底避開長髮垂在臉頰兩側導致誤取黑髮亮度！）
+  const bgSamples = [];
+  const bgY1 = Math.max(topLim + 2, Math.round(m.foreheadY - 0.55 * m.faceH));
+  const bgY2 = Math.min(botLim - 2, Math.round(m.foreheadY - 0.05 * m.faceH));
+  for (let y = bgY1; y < bgY2; y += 2) {
+    for (const off of [0.22, 0.36, 0.50]) {
+      const lx = Math.max(leftLim, Math.round(m.leftCheekX - off * m.faceW));
+      const rx = Math.min(rightLim - 1, Math.round(m.rightCheekX + off * m.faceW));
+      bgSamples.push(gAt(lx, y), gAt(rx, y));
+    }
+  }
+  bgSamples.sort((a, b) => a - b);
+  const bgLuma = bgSamples.length ? Math.max(165, bgSamples[Math.floor(bgSamples.length * 0.85)]) : 220;
+
+  // 1. 左右切邊（三段式避長髮狀態機：上／中／下三段獨立找切邊取最保守內側，旋轉後絕不帶入傾斜角落灰邊！）
+  const scanV = (startX, endX, step) => {
+    const spanY = Math.max(12, bandY2 - bandY1);
+    const yA = bandY1 + Math.round(spanY * 0.33);
+    const yB = bandY1 + Math.round(spanY * 0.67);
+    const bands = [
+      [bandY1, Math.max(bandY1 + 4, yA)],
+      [Math.max(bandY1 + 4, yA), Math.max(bandY1 + 8, yB)],
+      [Math.max(bandY1 + 8, yB), bandY2]
+    ];
+    const hits = [];
+    for (const [ya, yb] of bands) {
+      const tot = Math.max(1, yb - ya);
+      let seenBackdrop = false;
+      let cleanStreak = 0;
+      let refGradSum = 0, refGradCnt = 0;
+      let thresh = 32;
+      let hit = endX;
+
+      for (let x = startX; step < 0 ? x > endX : x < endX; x += step) {
+        let darkC = 0, sumG = 0, gxSum = 0;
+        for (let y = ya; y < yb; y++) {
+          const gv = gAt(x, y);
+          sumG += gv;
+          gxSum += gxAt(x, y);
+          if (gv < Math.min(185, bgLuma - 38)) darkC++;
+        }
+        const df = darkC / tot;
+        const avgG = sumG / tot;
+        const avgGx = gxSum / tot;
+
+        // 階段一：尚未離開頭髮／耳朵，必須先連續看到 2 欄乾淨亮背景才正式啟動邊界偵測
+        if (!seenBackdrop) {
+          if (df < 0.16 && avgG > bgLuma - 28) {
+            cleanStreak++;
+            refGradSum += avgGx;
+            refGradCnt++;
+            if (cleanStreak >= 2) {
+              seenBackdrop = true;
+              const baseGrad = refGradCnt ? (refGradSum / refGradCnt) : 8;
+              thresh = Math.max(26, baseGrad * 2.8);
+            }
+          } else {
+            cleanStreak = 0;
+            refGradSum = 0;
+            refGradCnt = 0;
+          }
+          continue;
+        }
+
+        // 階段二：已進入純背景區，碰到第一道連續垂直相紙切邊／灰紙降亮／表格線即停止
+        let edgeC = 0;
+        for (let y = ya; y < yb; y++) {
+          if (gxAt(x, y) > thresh) edgeC++;
+        }
+        const ef = edgeC / tot;
+        const lumaDrop = (bgLuma - avgG) > 22;
+        const medJump = Math.abs(avgG - bgLuma) > 18 && ef > 0.25;
+        if (ef >= 0.42 || df >= 0.36 || lumaDrop || medJump) {
+          hit = x;
+          break;
+        }
+      }
+      if (seenBackdrop) hits.push(hit);
+    }
+    if (!hits.length) return endX;
+    return step < 0 ? Math.max(...hits) : Math.min(...hits);
+  };
+
+  const startLx = Math.max(leftLim + 2, Math.round(m.leftCheekX - 0.16 * m.faceW));
+  const startRx = Math.min(rightLim - 3, Math.round(m.rightCheekX + 0.16 * m.faceW));
+  const rawX1 = scanV(startLx, leftLim, -1);
+  const rawX2 = scanV(startRx, rightLim - 1, 1);
+
+  // 2. 頂部切邊（兩階段避高髮頂狀態機：先越過寬厚黑髮／高捲髮進入純白背景區，再停在第一道真實相紙上緣！）
+  const topZones = [];
+  const lxa = Math.max(rawX1 + 4, Math.round(m.faceCenterX - 0.86 * m.faceW));
+  const lxb = Math.max(lxa + 3, Math.min(rawX2 - 4, Math.round(m.faceCenterX - 0.46 * m.faceW)));
+  const rxb = Math.min(rawX2 - 4, Math.round(m.faceCenterX + 0.86 * m.faceW));
+  const rxa = Math.min(rxb - 3, Math.max(rawX1 + 4, Math.round(m.faceCenterX + 0.46 * m.faceW)));
+  if (lxb > lxa + 2) topZones.push([lxa, lxb]);
+  if (rxb > rxa + 2) topZones.push([rxa, rxb]);
+  const startTy = Math.max(topLim + 2, Math.round(m.foreheadY - 0.18 * m.faceH));
+  let rawY1 = topLim;
+  if (topZones.length) {
+    const thits = [];
+    const darkLimTop = Math.min(185, bgLuma - 38);
+    for (const [xa, xb] of topZones) {
+      const tot = Math.max(1, xb - xa);
+      let seenBackdrop = false;
+      let cleanStreak = 0;
+      let refGySum = 0, refGyCnt = 0;
+      let thresh = 28;
+      let hy = topLim;
+      for (let y = startTy; y > topLim; y--) {
+        let dc = 0, sumG = 0, gySum = 0;
+        for (let x = xa; x < xb; x++) {
+          const gv = gAt(x, y);
+          sumG += gv;
+          gySum += gyAt(x, y);
+          if (gv < darkLimTop) dc++;
+        }
+        const df = dc / tot, avgG = sumG / tot, avgGy = gySum / tot;
+        // 階段一：還在寬黑髮裡時絕不誤停，必須先連續看到 2 列乾淨亮背景
+        if (!seenBackdrop) {
+          if (df < 0.16 && avgG > bgLuma - 28) {
+            cleanStreak++;
+            refGySum += avgGy;
+            refGyCnt++;
+            if (cleanStreak >= 2) {
+              seenBackdrop = true;
+              thresh = Math.max(26, (refGySum / Math.max(1, refGyCnt)) * 3.0);
+            }
+          } else {
+            cleanStreak = 0; refGySum = 0; refGyCnt = 0;
+          }
+          continue;
+        }
+        // 階段二：已越過髮頂進入上方白底，碰到真實水平切邊／陰影／外字即停止
+        let ec = 0;
+        for (let x = xa; x < xb; x++) { if (gyAt(x, y) > thresh) ec++; }
+        const ef = ec / tot;
+        const medJump = Math.abs(avgG - bgLuma) > 22 && ef > 0.28;
+        if (ef >= 0.40 || df >= 0.32 || medJump) {
+          hy = y;
+          break;
+        }
+      }
+      if (seenBackdrop) thits.push(hy);
+    }
+    if (thits.length) rawY1 = Math.max(...thits);
+  }
+
+  // 3. 底部切邊（左肩／中段／右肩三區獨立偵測：同時支援深色衣服與白色衣服相紙底邊，徹底杜絕 025 白衣下方帶出斜切灰線！）
+  const startBy = Math.min(botLim - 2, Math.round(m.chinY + 0.14 * m.faceH));
+  const shX1 = Math.max(rawX1 + 4, Math.round(m.faceCenterX - 0.68 * m.faceW));
+  const shX2 = Math.min(rawX2 - 4, Math.round(m.faceCenterX + 0.68 * m.faceW));
+  let rawY2 = botLim;
+  if (shX2 > shX1 + 9) {
+    const third = Math.floor((shX2 - shX1) / 3);
+    const zones = [[shX1, shX1 + third], [shX1 + third, shX1 + 2 * third], [shX1 + 2 * third, shX2]];
+    const bots = [];
+    for (const [zx1, zx2] of zones) {
+      let zb = botLim, seenDark = false, seenWhiteShirt = false, whiteStreak = 0;
+      for (let y = startBy; y < botLim; y++) {
+        let darkC = 0, edgeC = 0, sum = 0, sumSq = 0, tot = Math.max(1, zx2 - zx1);
+        for (let x = zx1; x < zx2; x++) {
+          const v = gAt(x, y); sum += v; sumSq += v * v;
+          if (v < 125) darkC++;
+          if (gyAt(x, y) > 28) edgeC++;
+        }
+        const mean = sum / tot, std = Math.sqrt(Math.max(0, sumSq / tot - mean * mean));
+        const ef = edgeC / tot;
+        if (darkC / tot >= 0.28) seenDark = true;
+        if (mean > bgLuma - 22 && std < 22) {
+          whiteStreak++;
+          if (whiteStreak >= 4) seenWhiteShirt = true;
+        } else if (!seenWhiteShirt) {
+          whiteStreak = 0;
+        }
+        // 深色衣服走出相紙底邊（變均勻灰白外紙）
+        if (seenDark && mean > 168 && std < 28) { zb = y; break; }
+        // 白色衣服／白背景走出相紙底邊（碰到相紙水平切邊陰影線或亮度明顯掉到灰底外紙，且已超過下巴 0.28*faceH）
+        if (seenWhiteShirt && y > m.chinY + 0.28 * m.faceH && ((ef >= 0.45 && mean < bgLuma - 12) || (mean < bgLuma - 28 && std < 24))) {
+          zb = y;
+          break;
+        }
+      }
+      bots.push(zb);
+    }
+    rawY2 = Math.min(...bots);
+  }
+
+  // 4. 精準內縮 2% 徹底去除切邊陰影與外紙
+  const pw = Math.max(20, rawX2 - rawX1), ph = Math.max(20, rawY2 - rawY1);
+  const inX = Math.max(2, Math.round(pw * 0.022));
+  const inYt = Math.max(2, Math.round(ph * 0.018));
+  const inYb = Math.max(2, Math.round(ph * 0.020));
+  return {
+    x1: Math.max(sx1, Math.min(Math.round(m.leftCheekX - 4), rawX1 + inX)),
+    x2: Math.min(sx2, Math.max(Math.round(m.rightCheekX + 4), rawX2 - inX)),
+    y1: Math.max(sy1, Math.min(Math.round(m.foreheadY - 4), rawY1 + inYt)),
+    y2: Math.min(sy2, Math.max(Math.round(m.chinY + 4), rawY2 - inYb)),
+    bgLuma
+  };
+}
+
+function detectHairTopY(localCanvas, m, safe) {
+  const W = localCanvas.width, H = localCanvas.height;
+  const data = localCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  // 放寬掃描寬度至 ±0.42*faceW、高度上限放寬至 0.78*faceH，完整涵蓋高蓬捲髮（如第 9 號）與高髮頂
+  const cx1 = Math.max(safe.x1 + 2, Math.round(m.faceCenterX - 0.42 * m.faceW));
+  const cx2 = Math.min(safe.x2 - 2, Math.round(m.faceCenterX + 0.42 * m.faceW));
+  const topLim = Math.max(safe.y1 + 1, Math.round(m.foreheadY - 0.78 * m.faceH));
+  const botLim = Math.min(safe.y2 - 1, Math.round(m.foreheadY));
+  if (botLim <= topLim || cx2 <= cx1) return Math.max(safe.y1 + 2, m.foreheadY - 0.34 * m.faceH);
+
+  let hairTop = botLim, bgStreak = 0;
+  for (let y = botLim; y >= topLim; y--) {
+    let fg = 0, tot = Math.max(1, cx2 - cx1);
+    for (let x = cx1; x < cx2; x++) {
+      const idx = (y * W + x) * 4;
+      const luma = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      if ((safe.bgLuma - luma) > 22) fg++;
+    }
+    if (fg / tot >= 0.10) { hairTop = y; bgStreak = 0; }
+    else { bgStreak++; if (bgStreak >= 4 && (m.foreheadY - hairTop) >= 0.14 * m.faceH) break; }
+  }
+  return Math.max(m.foreheadY - 0.76 * m.faceH, Math.min(m.foreheadY - 0.16 * m.faceH, hairTop));
+}
+
+function refineCropForEdgeArtifactsJS(localCanvas, box, m, safe, hairTopY) {
+  // 裁切後二次精修（完全不破壞 413:531 比例與對稱）：
+  // 1. 上緣黑字侵入偵測（如 050 上方「學歷」）：若頂部 0~8% 有深色字跡且其下方與頭髮之間隔著乾淨白縫，自動往下切齊避開黑字
+  // 2. 左右緣黑字／雜點侵入偵測（如 042、029 左緣黑點）：若最左／最右 0~6%（肩膀以上）有孤立黑點且往內隔著白縫，自動對稱往內微縮
+  // 3. 頭頂防切檢查（如 009 捲髮）：檢查最上緣 2.5% 是否碰到深色頭髮，若有空間先自動往上拉回留白，若已頂到相紙頂端則發出警告
+  const W = localCanvas.width, H = localCanvas.height;
+  const data = localCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const gAt = (x, y) => {
+    const cx = Math.max(0, Math.min(W - 1, x)), cy = Math.max(0, Math.min(H - 1, y));
+    const i = (cy * W + cx) * 4;
+    return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  };
+
+  let { cx1i, cy1i, cx2i, cy2i } = box;
+  const darkT = Math.min(195, safe.bgLuma - 34);
+  const extraWarnings = [];
+
+  for (let iter = 0; iter < 2; iter++) {
+    const cw = Math.max(10, cx2i - cx1i), ch = Math.max(10, cy2i - cy1i);
+    let trimTop = 0, trimSide = 0;
+
+    // A. 偵測頂部 0~8.5% 外來黑字（特徵：上方有黑字，底下隔著至少 2 列乾淨白底才到頭髮）
+    const topScanEnd = Math.min(cy2i - 10, Math.round(cy1i + ch * 0.095));
+    const txA = Math.round(cx1i + cw * 0.06), txB = Math.round(cx2i - cw * 0.06);
+    const txLen = Math.max(1, txB - txA);
+    let lastTextY = -1;
+    for (let y = cy1i; y < topScanEnd; y++) {
+      let dc = 0;
+      for (let x = txA; x < txB; x++) { if (gAt(x, y) < darkT) dc++; }
+      const frac = dc / txLen;
+      if (frac >= 0.018 && frac <= 0.65) {
+        // 確認其下方有乾淨白縫（區別外來黑字 vs 連續頭髮）
+        let cleanRows = 0;
+        const gapEnd = Math.min(cy2i - 5, y + Math.max(5, Math.round(ch * 0.06)));
+        for (let gy = y + 1; gy < gapEnd; gy++) {
+          let gdc = 0;
+          for (let x = txA; x < txB; x++) { if (gAt(x, gy) < darkT) gdc++; }
+          if (gdc / txLen < 0.012) cleanRows++;
+        }
+        if (cleanRows >= 2) lastTextY = y;
+      }
+    }
+    if (lastTextY >= cy1i) {
+      trimTop = Math.min(Math.round(ch * 0.09), (lastTextY - cy1i) + Math.max(2, Math.round(ch * 0.012)));
+    }
+
+    // B. 偵測最左／最右 0~6%（肩膀上方 y: 4%~72%）外來黑點／黑字（特徵：最外緣有黑點，往內隔著乾淨白欄才到頭髮／耳朵）
+    const syA = Math.round(cy1i + ch * 0.04), syB = Math.round(cy1i + ch * 0.72);
+    const syLen = Math.max(1, syB - syA);
+    const maxEdgeX = Math.max(3, Math.round(cw * 0.06));
+
+    // 左側掃描
+    let leftCut = 0;
+    for (let dx = 0; dx < maxEdgeX; dx++) {
+      const x = cx1i + dx;
+      let dc = 0;
+      for (let y = syA; y < syB; y++) { if (gAt(x, y) < darkT) dc++; }
+      if (dc >= 3 && dc / syLen < 0.45) {
+        // 往內檢查是否緊接著至少 2 欄乾淨白底（確認不是長髮）
+        let cleanCols = 0;
+        for (let kx = 1; kx <= Math.max(4, Math.round(cw * 0.045)); kx++) {
+          const ix = x + kx; if (ix >= cx2i) break;
+          let idc = 0;
+          for (let y = syA; y < syB; y++) { if (gAt(ix, y) < darkT) idc++; }
+          if (idc <= 1) cleanCols++;
+        }
+        if (cleanCols >= 2) leftCut = dx + Math.max(2, Math.round(cw * 0.01));
+      }
+    }
+    // 右側掃描
+    let rightCut = 0;
+    for (let dx = 0; dx < maxEdgeX; dx++) {
+      const x = cx2i - 1 - dx;
+      let dc = 0;
+      for (let y = syA; y < syB; y++) { if (gAt(x, y) < darkT) dc++; }
+      if (dc >= 3 && dc / syLen < 0.45) {
+        let cleanCols = 0;
+        for (let kx = 1; kx <= Math.max(4, Math.round(cw * 0.045)); kx++) {
+          const ix = x - kx; if (ix <= cx1i) break;
+          let idc = 0;
+          for (let y = syA; y < syB; y++) { if (gAt(ix, y) < darkT) idc++; }
+          if (idc <= 1) cleanCols++;
+        }
+        if (cleanCols >= 2) rightCut = dx + Math.max(2, Math.round(cw * 0.01));
+      }
+    }
+    trimSide = Math.max(leftCut, rightCut);
+
+    if (trimTop === 0 && trimSide === 0) break;
+
+    // 依嚴格 413:531 比例同步內縮（同時保護頭頂與下巴紅線）
+    let newCy1 = cy1i + trimTop;
+    let newCy2 = cy2i;
+    let newCx1 = cx1i + trimSide;
+    let newCx2 = cx2i - trimSide;
+
+    // 若縮邊後寬高比跑掉，以「對稱縮寬」或「不切下巴微縮高」維持 413:531
+    let nw = newCx2 - newCx1, nh = newCy2 - newCy1;
+    if (nw / Math.max(1, nh) > TARGET_RATIO) {
+      const targetW = Math.round(nh * TARGET_RATIO);
+      const diff = nw - targetW;
+      newCx1 += Math.floor(diff / 2);
+      newCx2 = newCx1 + targetW;
+    } else if (nw / Math.max(1, nh) < TARGET_RATIO) {
+      const targetH = Math.round(nw / TARGET_RATIO);
+      const diff = nh - targetH;
+      // 優先從底部微調（保留頭頂白邊，但不越過下巴安全線）
+      const maxBotTrim = Math.max(0, newCy2 - Math.round(m.chinY + m.faceH * 0.18));
+      const botTrim = Math.min(diff, maxBotTrim);
+      newCy2 -= botTrim;
+      const rem = diff - botTrim;
+      if (rem > 0) newCy1 += rem;
+    }
+
+    // 驗證調整後絕不切到頭頂與下巴才套用
+    if (newCx2 - newCx1 >= m.faceW * 1.15 && newCy1 < hairTopY - 2 && newCy2 > m.chinY + m.faceH * 0.12) {
+      cx1i = Math.max(safe.x1, newCx1);
+      cx2i = Math.min(safe.x2, newCx2);
+      cy1i = Math.max(safe.y1, newCy1);
+      cy2i = Math.min(safe.y2, newCy2);
+    } else {
+      break;
+    }
+  }
+
+  // C. 裁後頭頂防切終極檢查（檢查最頂端 2.5% 帶區是否有連續深色頭髮頂到邊界！）
+  const finW = Math.max(10, cx2i - cx1i), finH = Math.max(10, cy2i - cy1i);
+  const checkBandH = Math.max(3, Math.round(finH * 0.028));
+  const hxA = Math.round(cx1i + finW * 0.22), hxB = Math.round(cx2i - finW * 0.22);
+  let topHairDark = 0, topHairTot = 0;
+  for (let y = cy1i; y < Math.min(cy2i, cy1i + checkBandH); y++) {
+    for (let x = hxA; x < hxB; x++) {
+      if (gAt(x, y) < Math.min(185, safe.bgLuma - 36)) topHairDark++;
+      topHairTot++;
+    }
+  }
+  if (topHairTot > 0 && topHairDark / topHairTot > 0.06) {
+    // 若安全相紙頂端還有白邊空間，試著整框稍微往上移一點救回頭頂！
+    const roomUp = cy1i - safe.y1;
+    const shiftUp = Math.min(roomUp, Math.round(finH * 0.07));
+    if (shiftUp >= 3 && (cy2i - shiftUp) > m.chinY + m.faceH * 0.14) {
+      cy1i -= shiftUp;
+      cy2i -= shiftUp;
+      // 再複檢一次是否已清出頭頂白邊
+      let d2 = 0, t2 = 0;
+      for (let y = cy1i; y < Math.min(cy2i, cy1i + checkBandH); y++) {
+        for (let x = hxA; x < hxB; x++) {
+          if (gAt(x, y) < Math.min(185, safe.bgLuma - 36)) d2++;
+          t2++;
+        }
+      }
+      if (t2 > 0 && d2 / t2 > 0.06) {
+        extraWarnings.push('頭頂極貼近上緣（可能裁到高髮頂），請點「拉框微調」確認');
+      }
+    } else {
+      extraWarnings.push('頭頂極貼近上緣（可能裁到高髮頂），請點「拉框微調」確認');
+    }
+  }
+
+  return { cx1i, cy1i, cx2i, cy2i, extraWarnings };
+}
+
+async function recognizeStudentId(pageCanvas, tableBox, formType) {
+  const W = pageCanvas.width, H = pageCanvas.height;
+  let x1, y1, x2, y2;
+  if (formType === 'profile') {
+    if (tableBox) {
+      x1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.05));
+      x2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 0.31));
+      y1 = Math.max(0, Math.round(tableBox.y - tableBox.w * 0.068));
+      y2 = Math.min(H, Math.round(tableBox.y + tableBox.w * 0.008));
+    } else {
+      x1 = Math.round(W * 0.06); x2 = Math.round(W * 0.34);
+      y1 = Math.round(H * 0.06); y2 = Math.round(H * 0.14);
+    }
+  } else {
+    if (tableBox) {
+      // 嚴格取表格底線「下方」留白區的右下角編號（避開表格內的「□不合格，原因：」文字與格線！）
+      x1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.72));
+      x2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 1.05));
+      y1 = Math.min(H - 20, Math.max(0, Math.round(tableBox.y + tableBox.h + Math.max(4, H * 0.004))));
+      y2 = Math.min(H, Math.round(tableBox.y + tableBox.h + H * 0.14));
+      if (y2 - y1 < H * 0.03) { y1 = Math.round(H * 0.85); y2 = H; }
+    } else {
+      x1 = Math.round(W * 0.74); x2 = W;
+      y1 = Math.round(H * 0.86); y2 = H;
+    }
+  }
+  const rw = Math.max(10, x2 - x1), rh = Math.max(10, y2 - y1);
+  const snip = makeCanvas(rw, rh);
+  snip.getContext('2d').drawImage(pageCanvas, x1, y1, rw, rh, 0, 0, rw, rh);
+  const cleanSnip = cloneNoRedInk(snip);
+
+  // 1. 計算 Otsu 自適應二值化門檻，並緊密框選實際印刷數字的墨水區塊（排除雜邊與多餘白紙，大幅提升 005/003 等字元準確率）
+  const sData = cleanSnip.getContext('2d').getImageData(0, 0, rw, rh).data;
+  const hist = new Int32Array(256);
+  const grayArr = new Uint8Array(rw * rh);
+  for (let i = 0, p = 0; i < sData.length; i += 4, p++) {
+    const g = Math.round(0.299 * sData[i] + 0.587 * sData[i + 1] + 0.114 * sData[i + 2]);
+    grayArr[p] = g; hist[g]++;
+  }
+  let totalPx = rw * rh, sumAll = 0;
+  for (let t = 0; t < 256; t++) sumAll += t * hist[t];
+  let sumB = 0, wB = 0, maxVar = -1, otsuT = 165;
+  for (let t = 40; t < 225; t++) {
+    wB += hist[t]; if (!wB) continue;
+    const wF = totalPx - wB; if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sumAll - sumB) / wF;
+    const v = wB * wF * (mB - mF) * (mB - mF);
+    if (v > maxVar) { maxVar = v; otsuT = t; }
+  }
+  const binThresh = Math.max(115, Math.min(200, otsuT));
+
+  // 找出內部數字墨水包圍盒（略過貼邊 3px 避免誤抓格線）
+  let minX = rw, minY = rh, maxX = -1, maxY = -1;
+  const padEdge = Math.max(3, Math.round(Math.min(rw, rh) * 0.04));
+  for (let y = padEdge; y < rh - padEdge; y++) {
+    for (let x = padEdge; x < rw - padEdge; x++) {
+      if (grayArr[y * rw + x] < binThresh) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  let tx1 = 0, ty1 = 0, tw = rw, th = rh;
+  const inkW = maxX - minX, inkH = maxY - minY;
+  if (inkW >= 4 && inkH >= 4 && inkW <= rw * 0.75 && inkH <= rh * 0.60) {
+    const mPad = Math.max(6, Math.round(inkH * 0.45));
+    tx1 = Math.max(0, minX - mPad);
+    ty1 = Math.max(0, minY - mPad);
+    tw = Math.min(rw - tx1, inkW + 2 * mPad);
+    th = Math.min(rh - ty1, inkH + 2 * mPad);
+  }
+
+  // 讓編號預覽裁片也清楚放大聚焦在號碼本身
+  const viewSnip = makeCanvas(tw, th);
+  viewSnip.getContext('2d').drawImage(snip, tx1, ty1, tw, th, 0, 0, tw, th);
+
+  // 依數字高度動態縮放至約 64px 高（Tesseract 單行數字辨識最佳字高）
+  const targetH = 72;
+  const up = Math.max(1.5, Math.min(5.0, targetH / Math.max(12, th)));
+  const bPad = 36;
+  const ocrCanvas = makeCanvas(Math.round(tw * up) + bPad * 2, Math.round(th * up) + bPad * 2);
+  const octx = ocrCanvas.getContext('2d');
+  octx.fillStyle = '#FFFFFF'; octx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.drawImage(cleanSnip, tx1, ty1, tw, th, bPad, bPad, Math.round(tw * up), Math.round(th * up));
+
+  // 以較溫和的對比拉伸（保留筆畫抗鋸齒細節，避免硬二值化把 5 的筆畫吃斷變成 3！）
+  const idata = octx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+  const d = idata.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const v = g < (binThresh - 35) ? 0 : (g > (binThresh + 25) ? 255 : Math.round(((g - (binThresh - 35)) / 60) * 255));
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  octx.putImageData(idata, 0, 0);
+
+  const res = await ocrWorker.recognize(ocrCanvas);
+  const rawTxt = (res?.data?.text || '').trim();
+  const matches = rawTxt.match(/\d{1,5}/g) || [];
+  let best = '';
+  for (const m of matches) {
+    if (m.length === 3) { best = m; break; }
+    if (!best) best = m;
+  }
+  const studentId = best ? (best.length < 3 ? best.padStart(3, '0') : best) : '';
+  const conf = studentId ? Math.min(1, (res?.data?.confidence || 80) / 100) : 0;
+  return { studentId, rawTxt, conf, idUri: viewSnip.toDataURL('image/jpeg', 0.90) };
+}
+
+function evaluatePhotoQualityJS(formattedCanvas, warnings, symBonus, fillRatio, rollAngle) {
+  const sw = 206, sh = 265;
+  const small = makeCanvas(sw, sh);
+  small.getContext('2d').drawImage(formattedCanvas, 0, 0, sw, sh);
+  const data = small.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const gray = new Float32Array(sw * sh);
+  let inkCnt = 0;
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    gray[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+    if ((r > 95 && r - Math.max(g, b) > 38) || (b > 95 && b - Math.max(r, g) > 42)) inkCnt++;
+  }
+  const inkRatio = inkCnt / (sw * sh);
+  const gAt = (x, y) => gray[y * sw + x];
+
+  // 1. 臉部清晰度（Laplacian 變異數）
+  const fx1 = Math.round(sw * 0.24), fx2 = Math.round(sw * 0.76);
+  const fy1 = Math.round(sh * 0.24), fy2 = Math.round(sh * 0.74);
+  let lapSum = 0, lapSq = 0, lapN = 0;
+  for (let y = fy1 + 1; y < fy2 - 1; y++) {
+    for (let x = fx1 + 1; x < fx2 - 1; x++) {
+      const l = -4 * gAt(x, y) + gAt(x - 1, y) + gAt(x + 1, y) + gAt(x, y - 1) + gAt(x, y + 1);
+      lapSum += l; lapSq += l * l; lapN++;
+    }
+  }
+  const lapMean = lapN ? lapSum / lapN : 0;
+  const lapVar = lapN ? Math.max(0, lapSq / lapN - lapMean * lapMean) : 0;
+  const sharpScore = Math.min(1.5, lapVar / 260.0);
+
+  // 2. 背景乾淨度（左上、右上、頂部乾淨背景區）
+  const patches = [
+    [Math.round(sw * 0.04), Math.round(sw * 0.19), Math.round(sh * 0.04), Math.round(sh * 0.36)],
+    [Math.round(sw * 0.81), Math.round(sw * 0.96), Math.round(sh * 0.04), Math.round(sh * 0.36)],
+    [Math.round(sw * 0.15), Math.round(sw * 0.85), Math.round(sh * 0.02), Math.round(sh * 0.08)]
+  ];
+  let stdSum = 0, stainSum = 0, pCnt = 0;
+  for (const [x1, x2, y1, y2] of patches) {
+    const vals = [];
+    for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) vals.push(gAt(x, y));
+    if (vals.length < 16) continue;
+    vals.sort((a, b) => a - b);
+    const med = vals[Math.floor(vals.length / 2)];
+    let s = 0, sq = 0, st = 0;
+    for (const v of vals) { s += v; sq += v * v; if (Math.abs(v - med) > 20) st++; }
+    const mean = s / vals.length;
+    stdSum += Math.sqrt(Math.max(0, sq / vals.length - mean * mean));
+    stainSum += st / vals.length;
+    pCnt++;
+  }
+  const avgStd = pCnt ? stdSum / pCnt : 15;
+  const avgStain = pCnt ? stainSum / pCnt : 0;
+  const cleanScore = Math.max(0, 2.0 - (avgStd / 14.0) - (avgStain * 8.0));
+
+  // 3. 臉部反光過曝與異常深色污斑
+  let glareC = 0, glareN = 0, darkC = 0, darkN = 0;
+  for (let y = Math.round(sh * 0.12); y < Math.round(sh * 0.72); y++) {
+    for (let x = Math.round(sw * 0.22); x < Math.round(sw * 0.78); x++) {
+      if (gAt(x, y) > 246) glareC++;
+      glareN++;
+    }
+  }
+  for (let y = Math.round(sh * 0.45); y < Math.round(sh * 0.74); y++) {
+    for (let x = Math.round(sw * 0.28); x < Math.round(sw * 0.72); x++) {
+      if (gAt(x, y) < 55) darkC++;
+      darkN++;
+    }
+  }
+  const penalty = inkRatio * 18.0 + (glareC / Math.max(1, glareN)) * 8.0 + (darkC / Math.max(1, darkN)) * 14.0;
+  return cleanScore * 1.4 + sharpScore * 1.1 + (warnings.length === 0 ? 1.5 : 0) + symBonus * 0.9 + Math.min(1, fillRatio) * 0.5 - Math.abs(rollAngle) * 0.025 - penalty;
+}
+
+function composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, pagePts, slotBoundsPage) {
+  const W = pageCanvas.width, H = pageCanvas.height;
+  const hiScaleX = hiPageCanvas.width / W;
+  const hiScaleY = hiPageCanvas.height / H;
+  const warnings = [];
+  const m0 = extractMetrics(pagePts);
+  const padR = Math.round(Math.max(m0.faceW, m0.faceH) * 2.2);
+  const locX1 = Math.max(0, Math.round(m0.faceCenterX - padR));
+  const locX2 = Math.min(W, Math.round(m0.faceCenterX + padR));
+  const locY1 = Math.max(0, Math.round(m0.foreheadY - padR * 0.9));
+  const locY2 = Math.min(H, Math.round(m0.chinY + padR * 1.1));
+  const lw = Math.max(20, locX2 - locX1), lh = Math.max(20, locY2 - locY1);
+
+  const searchBounds = {
+    sx1: Math.max(0, slotBoundsPage.sx1 - locX1),
+    sy1: Math.max(0, slotBoundsPage.sy1 - locY1),
+    sx2: Math.min(lw, slotBoundsPage.sx2 - locX1),
+    sy2: Math.min(lh, slotBoundsPage.sy2 - locY1)
+  };
+
+  // 先取未旋轉局部圖，偵測「實體相紙矩形」的真實貼歪角度；若相紙雙邊平行確認，優先以相紙角度擺正（解決 002／009／025 貼歪）！
+  const rawLocalCanvas = makeCanvas(lw, lh);
+  rawLocalCanvas.getContext('2d').drawImage(pageCanvas, locX1, locY1, lw, lh, 0, 0, lw, lh);
+  const locPts0 = pagePts.map(p => ({ x: p.x - locX1, y: p.y - locY1 }));
+  const m0Loc = extractMetrics(locPts0);
+  const paperTilt = estimatePhotoPaperAngle(rawLocalCanvas, m0Loc, searchBounds);
+
+  // 融合「雙眼水平角」與「實體相紙傾斜角」：以人臉與相紙都看起來正為最高目標，避免單邊髮絲誤導導致過轉（如 025）
+  let chosenAngle = (Math.abs(m0.rollDeg) >= 0.35 && Math.abs(m0.rollDeg) <= 15) ? m0.rollDeg : 0;
+  if (paperTilt && paperTilt.strong && Math.abs(paperTilt.angleDeg - m0.rollDeg) <= 2.2) {
+    const blended = 0.60 * m0.rollDeg + 0.40 * paperTilt.angleDeg;
+    chosenAngle = Math.abs(blended) >= 0.35 ? blended : 0;
+  }
+
+  // 閉環二次驗正迴圈（最多 2 輪）：先依角度擺正並裁切，再直接對裁出來的 413×531 成品重新偵測五官水平角度，
+  // 若成品仍歪斜（>= 1.1°），自動累加修正角度重新旋轉裁切，直到裁出畫面確認端正為止！
+  let rollAngle = chosenAngle;
+  let finalFormatted = null, finalRawAdj = null, finalInitCrop = null, finalWarnings = [], finalSymBonus = 1, finalFillRatio = 1;
+
+  for (let pass = 0; pass < 2; pass++) {
+    const passWarnings = [];
+    const localCanvas = makeCanvas(lw, lh);
+    const lctx = localCanvas.getContext('2d');
+    lctx.fillStyle = '#FFFFFF'; lctx.fillRect(0, 0, lw, lh);
+    lctx.imageSmoothingEnabled = true; lctx.imageSmoothingQuality = 'high';
+    let locPts = locPts0;
+
+    if (Math.abs(rollAngle) >= 0.35) {
+      const px = m0.faceCenterX - locX1, py = (m0.foreheadY + m0.chinY) / 2 - locY1;
+      const rad = -rollAngle * Math.PI / 180;
+      lctx.save(); lctx.translate(px, py); lctx.rotate(rad);
+      lctx.drawImage(pageCanvas, locX1, locY1, lw, lh, -px, -py, lw, lh);
+      lctx.restore();
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      locPts = locPts0.map(p => {
+        const dx = p.x - px, dy = p.y - py;
+        return { x: px + dx * cos - dy * sin, y: py + dx * sin + dy * cos };
+      });
+    } else {
+      rollAngle = 0;
+      lctx.drawImage(rawLocalCanvas, 0, 0);
+    }
+
+    const m = extractMetrics(locPts);
+    const safe = findPhysicalPhotoBounds(localCanvas, m, searchBounds);
+    const hairTopY = detectHairTopY(localCanvas, m, safe);
+
+    const availW = Math.max(20, safe.x2 - safe.x1), availH = Math.max(20, safe.y2 - safe.y1);
+    const headH = Math.max(m.faceH * 1.16, m.chinY - hairTopY);
+    const maxHInside = Math.min(availH, availW / TARGET_RATIO);
+    const symHalfW = Math.max(10, Math.min(m.faceCenterX - safe.x1, safe.x2 - m.faceCenterX));
+    const maxSymH = Math.min(availH, (2 * symHalfW) / TARGET_RATIO);
+    const idealH = headH / (TARGET_CHIN_Y_RATIO - TARGET_TOP_MARGIN);
+    const minSafeH = headH / 0.85;
+
+    let cropH, cropW, cx1, cx2, symBonus = 1;
+    if (maxSymH >= minSafeH) {
+      cropH = Math.min(idealH, maxSymH); cropW = cropH * TARGET_RATIO;
+      cx1 = m.faceCenterX - cropW / 2; cx2 = m.faceCenterX + cropW / 2;
+    } else {
+      cropH = Math.min(idealH, maxHInside); cropW = cropH * TARGET_RATIO;
+      cx1 = m.faceCenterX - cropW / 2; cx2 = m.faceCenterX + cropW / 2;
+      if (cx1 < safe.x1) { cx1 = safe.x1; cx2 = cx1 + cropW; }
+      if (cx2 > safe.x2) { cx2 = safe.x2; cx1 = cx2 - cropW; }
+      const actualOffsetFrac = Math.abs(((cx1 + cx2) / 2) - m.faceCenterX) / Math.max(1, cropW);
+      symBonus = Math.max(0, 1 - actualOffsetFrac * 10);
+      if (actualOffsetFrac >= 0.045 || cropH < headH / 0.88) {
+        passWarnings.push('實體相片單側較窄，已嚴守不超相紙邊界，可點「拉框微調」確認');
+      }
+    }
+    let cy1 = hairTopY - cropH * TARGET_TOP_MARGIN, cy2 = cy1 + cropH;
+    if (cy2 > safe.y2) { cy2 = safe.y2; cy1 = cy2 - cropH; }
+    if (cy1 < safe.y1) { cy1 = safe.y1; cy2 = cy1 + cropH; }
+
+    let cx1i = Math.max(safe.x1, Math.round(cx1)), cx2i = Math.min(safe.x2, Math.round(cx2));
+    let cy1i = Math.max(safe.y1, Math.round(cy1)), cy2i = Math.min(safe.y2, Math.round(cy2));
+
+    // 裁切後二次精修：自動修剪上緣／左右緣孤立黑字雜點＋檢查頭頂防切！
+    const refined = refineCropForEdgeArtifactsJS(localCanvas, { cx1i, cy1i, cx2i, cy2i }, m, safe, hairTopY);
+    cx1i = refined.cx1i; cy1i = refined.cy1i; cx2i = refined.cx2i; cy2i = refined.cy2i;
+    if (refined.extraWarnings.length) passWarnings.push(...refined.extraWarnings);
+
+    const cwI = Math.max(10, cx2i - cx1i), chI = Math.max(10, cy2i - cy1i);
+
+    // 高畫質階段：從 scale=6.0（432 DPI）原頁擷取局部並擺正，讓最終 413×531 與微調底圖達到最高清晰度！
+    const hiLw = Math.max(20, Math.round(lw * hiScaleX));
+    const hiLh = Math.max(20, Math.round(lh * hiScaleY));
+    const hiLocal = makeCanvas(hiLw, hiLh);
+    const hlctx = hiLocal.getContext('2d');
+    hlctx.fillStyle = '#FFFFFF'; hlctx.fillRect(0, 0, hiLw, hiLh);
+    hlctx.imageSmoothingEnabled = true; hlctx.imageSmoothingQuality = 'high';
+    if (rollAngle !== 0) {
+      const hpx = (m0.faceCenterX - locX1) * hiScaleX;
+      const hpy = ((m0.foreheadY + m0.chinY) / 2 - locY1) * hiScaleY;
+      hlctx.save(); hlctx.translate(hpx, hpy); hlctx.rotate(-rollAngle * Math.PI / 180);
+      hlctx.drawImage(hiPageCanvas, locX1 * hiScaleX, locY1 * hiScaleY, hiLw, hiLh, -hpx, -hpy, hiLw, hiLh);
+      hlctx.restore();
+    } else {
+      hlctx.drawImage(hiPageCanvas, locX1 * hiScaleX, locY1 * hiScaleY, hiLw, hiLh, 0, 0, hiLw, hiLh);
+    }
+
+    const formattedCanvas = makeCanvas(TARGET_W, TARGET_H);
+    const fctx = formattedCanvas.getContext('2d');
+    fctx.imageSmoothingEnabled = true; fctx.imageSmoothingQuality = 'high';
+    fctx.drawImage(hiLocal, cx1i * hiScaleX, cy1i * hiScaleY, cwI * hiScaleX, chI * hiScaleY, 0, 0, TARGET_W, TARGET_H);
+
+    // 成品端正度複檢（對已裁出的 413×531 畫面再測一次真實五官角度！）
+    if (pass === 0) {
+      const checkFaces = detectFacesInCanvas(formattedCanvas);
+      if (checkFaces.length > 0) {
+        const resRoll = extractMetrics(checkFaces[0]).rollDeg;
+        if (Math.abs(resRoll) >= 1.1 && Math.abs(rollAngle + resRoll) <= 16.0) {
+          rollAngle = rollAngle + resRoll;
+          continue; // 自動帶著修正角度重跑一輪並重新緊貼純相紙裁切！
+        }
+      }
+    }
+
+    const px = Math.round(cwI * 0.35), py = Math.round(chI * 0.30);
+    const rx1 = Math.max(0, cx1i - px), ry1 = Math.max(0, cy1i - py);
+    const rx2 = Math.min(lw, cx2i + px), ry2 = Math.min(lh, cy2i + py);
+    const rwa = Math.max(10, rx2 - rx1), rha = Math.max(10, ry2 - ry1);
+    const rawAdjCanvas = makeCanvas(Math.round(rwa * hiScaleX), Math.round(rha * hiScaleY));
+    const ractx = rawAdjCanvas.getContext('2d');
+    ractx.imageSmoothingEnabled = true; ractx.imageSmoothingQuality = 'high';
+    ractx.drawImage(hiLocal, rx1 * hiScaleX, ry1 * hiScaleY, rwa * hiScaleX, rha * hiScaleY, 0, 0, rawAdjCanvas.width, rawAdjCanvas.height);
+    const initCrop = { x: (cx1i - rx1) / rwa, y: (cy1i - ry1) / rha, w: cwI / rwa, h: chI / rha };
+
+    finalFormatted = formattedCanvas;
+    finalRawAdj = rawAdjCanvas;
+    finalInitCrop = initCrop;
+    finalWarnings = passWarnings;
+    finalSymBonus = symBonus;
+    finalFillRatio = chI / Math.max(1, idealH);
+    break;
+  }
+
+  warnings.push(...finalWarnings);
+  const score = evaluatePhotoQualityJS(finalFormatted, warnings, finalSymBonus, finalFillRatio, rollAngle);
+  return { formattedCanvas: finalFormatted, rawAdjCanvas: finalRawAdj, initCrop: finalInitCrop, rollAngle, warnings, score };
+}
+
+function scanExamFaces(pageCanvas, tableBox) {
+  const W = pageCanvas.width, H = pageCanvas.height;
+  // 電測報名表大頭照在最左側，其左邊只有空白紙張邊距：強制從頁緣 x = 0 起掃，絕不可能再切掉左側照片！
+  const roiX1 = 0;
+  let roiY1, roiX2, roiY2;
+  if (tableBox) {
+    roiX2 = Math.min(W, Math.max(Math.round(W * 0.30), Math.round(tableBox.x + tableBox.w * 0.28)));
+    roiY1 = Math.max(0, Math.round(tableBox.y + tableBox.h * 0.28));
+    roiY2 = Math.min(H, Math.round(tableBox.y + tableBox.h * 0.67));
+  } else {
+    roiX2 = Math.round(W * 0.34);
+    roiY1 = Math.round(H * 0.26); roiY2 = Math.round(H * 0.65);
+  }
+  const rw = Math.max(20, roiX2 - roiX1), rh = Math.max(20, roiY2 - roiY1);
+  const roiCanvas = makeCanvas(rw, rh);
+  roiCanvas.getContext('2d').drawImage(pageCanvas, roiX1, roiY1, rw, rh, 0, 0, rw, rh);
+  const cleanRoi = cloneNoRedInk(roiCanvas);
+
+  let faces = detectFacesInCanvas(cleanRoi);
+  if (faces.length < 2) {
+    for (const [sy1, sy2] of [[0, Math.round(rh * 0.56)], [Math.round(rh * 0.44), rh]]) {
+      const sub = makeCanvas(rw, Math.max(20, sy2 - sy1));
+      sub.getContext('2d').drawImage(cleanRoi, 0, sy1, rw, sy2 - sy1, 0, 0, rw, sy2 - sy1);
+      for (const sf of detectFacesInCanvas(sub)) {
+        const shifted = sf.map(p => ({ x: p.x, y: p.y + sy1 }));
+        const cy = shifted[10].y;
+        if (!faces.some(ef => Math.abs(ef[10].y - cy) < rh * 0.18)) faces.push(shifted);
+      }
+    }
+  }
+  return { faces, roiCanvas, roiX1, roiY1, roiX2, roiY2, rw, rh };
+}
+
+function scanProfileFaces(pageCanvas, tableBox) {
+  const W = pageCanvas.width, H = pageCanvas.height;
+  let stripX1, stripX2, stripY1, stripY2;
+  if (tableBox) {
+    stripX1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.055));
+    stripX2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 1.005));
+    stripY1 = Math.max(0, Math.round(tableBox.y + tableBox.w * 0.65));
+    stripY2 = Math.min(H, Math.round(tableBox.y + tableBox.w * 0.968));
+  } else {
+    stripX1 = Math.round(W * 0.08); stripX2 = Math.round(W * 0.96);
+    stripY1 = Math.round(H * 0.56); stripY2 = Math.round(H * 0.78);
+  }
+  const stripW = Math.max(40, stripX2 - stripX1), stripH = Math.max(40, stripY2 - stripY1);
+  const hits = [];
+  for (let slot = 0; slot < 4; slot++) {
+    const sx1 = Math.max(stripX1, Math.round(stripX1 + stripW * (slot * 0.25 - 0.015)));
+    const sx2 = Math.min(stripX2, Math.round(stripX1 + stripW * ((slot + 1) * 0.25 + 0.015)));
+    const sw = Math.max(20, sx2 - sx1);
+    const sub = makeCanvas(sw, stripH);
+    sub.getContext('2d').drawImage(pageCanvas, sx1, stripY1, sw, stripH, 0, 0, sw, stripH);
+    const cleanSub = cloneNoRedInk(sub);
+    for (const sf of detectFacesInCanvas(cleanSub)) {
+      const pagePts = sf.map(p => ({ x: p.x + sx1, y: p.y + stripY1 }));
+      const mc = extractMetrics(pagePts);
+      if (mc.faceW >= stripW * 0.04) {
+        hits.push({ slot, pagePts, slotBounds: { sx1, sy1: stripY1, sx2, sy2: stripY2 } });
+      }
+    }
+  }
+  return { hits, stripX1, stripX2, stripY1, stripY2, stripW, stripH };
+}
+
+async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
+  const warnings = [];
+  // 先在高速偵測畫布（scale=3.0）計算進紙歪斜角並拉正，並以完全相同的角度拉正高畫質畫布（scale=6.0 / 432 DPI）！
+  const { canvas: pageCanvas, skewDeg } = deskewPageCanvas(rawDetCanvas);
+  const { canvas: hiPageCanvas } = deskewPageCanvas(rawHiCanvas, skewDeg);
+  const tableBox = findMainTableBox(pageCanvas);
+  if (!tableBox) warnings.push('未偵測到完整表格外框，已改用相對區域定位');
+
+  const actualForm = (formMode === 'profile') ? 'profile' : 'exam';
+  let examScan = null, profileScan = null;
+
+  let formattedCanvas, rawAdjCanvas, initCrop, photoMethod = 'ai-landmarks', rollAngle = 0;
+
+  if (actualForm === 'profile') {
+    if (!profileScan) profileScan = scanProfileFaces(pageCanvas, tableBox);
+    if (profileScan.hits.length > 0) {
+      const scored = profileScan.hits.map(h => ({
+        slot: h.slot,
+        cand: composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, h.pagePts, h.slotBounds)
+      }));
+      scored.sort((a, b) => b.cand.score - a.cand.score);
+      const best = scored[0];
+      formattedCanvas = best.cand.formattedCanvas;
+      rawAdjCanvas = best.cand.rawAdjCanvas;
+      initCrop = best.cand.initCrop;
+      rollAngle = best.cand.rollAngle;
+      photoMethod = `ai-landmarks(格${best.slot + 1})`;
+      warnings.push(...best.cand.warnings);
+    } else {
+      photoMethod = 'fallback';
+      warnings.push('相片浮貼欄未偵測到清晰人臉，請點「✂ 拉框微調」手動調整');
+      const { stripX1, stripY1, stripW, stripH } = profileScan;
+      const sx = hiPageCanvas.width / pageCanvas.width, sy = hiPageCanvas.height / pageCanvas.height;
+      formattedCanvas = makeCanvas(TARGET_W, TARGET_H);
+      const fctx = formattedCanvas.getContext('2d'); fctx.imageSmoothingEnabled = true; fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(hiPageCanvas, (stripX1 + stripW * 0.5) * sx, stripY1 * sy, stripW * 0.25 * sx, stripH * sy, 0, 0, TARGET_W, TARGET_H);
+      rawAdjCanvas = makeCanvas(Math.round(stripW * sx), Math.round(stripH * sy));
+      rawAdjCanvas.getContext('2d').drawImage(hiPageCanvas, stripX1 * sx, stripY1 * sy, stripW * sx, stripH * sy, 0, 0, rawAdjCanvas.width, rawAdjCanvas.height);
+      initCrop = { x: 0.50, y: 0.08, w: 0.25, h: 0.84 };
+    }
+  } else {
+    if (!examScan) examScan = scanExamFaces(pageCanvas, tableBox);
+    const { faces, roiCanvas, roiX1, roiY1, roiX2, rw, rh } = examScan;
+    if (faces.length > 0) {
+      faces.sort((a, b) => a[10].y - b[10].y);
+      let cand;
+      if (faces.length >= 2) {
+        const upPts = faces[0].map(p => ({ x: p.x + roiX1, y: p.y + roiY1 }));
+        const loPts = faces[faces.length - 1].map(p => ({ x: p.x + roiX1, y: p.y + roiY1 }));
+        const splitY = Math.round((faces[0][152].y + faces[faces.length - 1][10].y) / 2);
+        const upBounds = { sx1: roiX1, sy1: roiY1, sx2: roiX2, sy2: roiY1 + splitY };
+        const loBounds = { sx1: roiX1, sy1: roiY1 + splitY, sx2: roiX2, sy2: roiY1 + rh };
+        if (preferSlot === 'upper') {
+          cand = composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, upPts, upBounds);
+          photoMethod = 'ai-landmarks(上)';
+        } else if (preferSlot === 'lower') {
+          cand = composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, loPts, loBounds);
+          photoMethod = 'ai-landmarks(下)';
+        } else {
+          const upCand = composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, upPts, upBounds);
+          const loCand = composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, loPts, loBounds);
+          if (upCand.score > loCand.score) {
+            cand = upCand; photoMethod = 'ai-landmarks(上·較清晰乾淨)';
+          } else {
+            cand = loCand; photoMethod = 'ai-landmarks(下·較清晰乾淨)';
+          }
+        }
+      } else {
+        const pagePts = faces[0].map(p => ({ x: p.x + roiX1, y: p.y + roiY1 }));
+        cand = composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, pagePts, { sx1: roiX1, sy1: roiY1, sx2: roiX2, sy2: roiY1 + rh });
+      }
+      formattedCanvas = cand.formattedCanvas;
+      rawAdjCanvas = cand.rawAdjCanvas;
+      initCrop = cand.initCrop;
+      rollAngle = cand.rollAngle;
+      warnings.push(...cand.warnings);
+    } else {
+      photoMethod = 'fallback';
+      warnings.push('未偵測到清晰人臉，請點「✂ 拉框微調」拖框選取（可切換整頁原圖）');
+      const fy = preferSlot === 'upper' ? 0 : Math.round(rh / 2);
+      const fh = Math.round(rh / 2);
+      formattedCanvas = makeCanvas(TARGET_W, TARGET_H);
+      formattedCanvas.getContext('2d').drawImage(roiCanvas, 0, fy, rw, fh, 0, 0, TARGET_W, TARGET_H);
+      const fbW = Math.round(hiPageCanvas.width * 0.45);
+      const fbY = Math.round(hiPageCanvas.height * 0.20);
+      const fbH = Math.round(hiPageCanvas.height * 0.52);
+      rawAdjCanvas = makeCanvas(fbW, fbH);
+      rawAdjCanvas.getContext('2d').drawImage(hiPageCanvas, 0, fbY, fbW, fbH, 0, 0, fbW, fbH);
+      initCrop = { x: 0.12, y: 0.32, w: 0.38, h: 0.40 };
+    }
+  }
+
+  // 另存一份高解析「整頁原圖」（寬 1800px）供微調視窗隨時一鍵切換重框且保持清晰
+  const fpScale = Math.min(1, 1800 / hiPageCanvas.width);
+  const fullPageCanvas = makeCanvas(hiPageCanvas.width * fpScale, hiPageCanvas.height * fpScale);
+  const fpctx = fullPageCanvas.getContext('2d'); fpctx.imageSmoothingEnabled = true; fpctx.imageSmoothingQuality = 'high';
+  fpctx.drawImage(hiPageCanvas, 0, 0, fullPageCanvas.width, fullPageCanvas.height);
+
+  const ocr = await recognizeStudentId(pageCanvas, tableBox, actualForm);
+  if (!ocr.studentId) warnings.push(`${actualForm === 'profile' ? '左上角座號' : '右下角編號'}無法辨識，暫以頁碼命名`);
+
+  const outObj = {
+    page: pageNum,
+    formType: actualForm,
+    studentId: ocr.studentId,
+    ocrConfidence: ocr.conf,
+    photoMethod,
+    rollAngle: Math.round(rollAngle * 10) / 10,
+    warnings,
+    photoUri: formattedCanvas.toDataURL('image/jpeg', 0.96),
+    rawAdjUri: rawAdjCanvas.toDataURL('image/jpeg', 0.94),
+    fullPageUri: fullPageCanvas.toDataURL('image/jpeg', 0.88),
+    initCrop,
+    idUri: ocr.idUri
+  };
+  // 立即釋放高畫質暫存畫布記憶體，確保 60+ 頁批次不吃爆瀏覽器記憶體
+  if (hiPageCanvas !== rawHiCanvas) { hiPageCanvas.width = 1; hiPageCanvas.height = 1; }
+  return outObj;
+}
+
+window.appRun = async () => {
+  if (!selectedFiles.length) return;
+  const runBtn = document.getElementById('runBtn');
+  runBtn.disabled = true;
+  items = []; cardStates = []; selectedMask = []; rawImgCache = {}; fullPageImgCache = {}; renderedCanvases = {};
+  document.getElementById('resultGrid').innerHTML = '';
+
+  try {
+    await ensureEngines();
+    // 收集所有待處理頁面
+    const pageJobs = [];
+    for (const f of selectedFiles) {
+      if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+        const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+        for (let p = 1; p <= pdf.numPages; p++) pageJobs.push({ type: 'pdf', pdf, p });
+      } else {
+        pageJobs.push({ type: 'img', file: f });
+      }
+    }
+    const usedNames = new Set();
+    for (let i = 0; i < pageJobs.length; i++) {
+      const pct = 22 + (i / pageJobs.length) * 76;
+      setProgress(pct, `正在處理第 ${i + 1} / ${pageJobs.length} 頁（AI 五官裁切＋編號辨識）...`);
+      let detCanvas, hiCanvas;
+      if (pageJobs[i].type === 'pdf') {
+        const page = await pageJobs[i].pdf.getPage(pageJobs[i].p);
+        // 高畫質 6.0x（432 DPI，對齊協會原網站 exportScale=6.0！）避免 1 吋照被低解析放大變糊
+        const hiVp = page.getViewport({ scale: 6.0 });
+        hiCanvas = makeCanvas(hiVp.width, hiVp.height);
+        await page.render({ canvasContext: hiCanvas.getContext('2d'), viewport: hiVp }).promise;
+        // 同步降採樣 0.5x（scale=3.0）供表格與五官快速偵測
+        detCanvas = makeCanvas(Math.round(hiVp.width * 0.5), Math.round(hiVp.height * 0.5));
+        const dctx = detCanvas.getContext('2d'); dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+        dctx.drawImage(hiCanvas, 0, 0, detCanvas.width, detCanvas.height);
+      } else {
+        const img = await new Promise(res => {
+          const r = new FileReader();
+          r.onload = (ev) => { const o = new Image(); o.onload = () => res(o); o.src = ev.target.result; };
+          r.readAsDataURL(pageJobs[i].file);
+        });
+        hiCanvas = makeCanvas(img.naturalWidth, img.naturalHeight);
+        hiCanvas.getContext('2d').drawImage(img, 0, 0);
+        detCanvas = hiCanvas;
+      }
+
+      const res = await processSinglePage(detCanvas, hiCanvas, i + 1);
+      // 釋放整頁大畫布記憶體
+      hiCanvas.width = 1; hiCanvas.height = 1;
+      if (detCanvas !== hiCanvas) { detCanvas.width = 1; detCanvas.height = 1; }
+      let baseName = rosterNames[i] || res.studentId || `未辨識_P${String(i + 1).padStart(3, '0')}`;
+      let stem = baseName;
+      if (usedNames.has(stem)) {
+        res.warnings.push(`編號 ${baseName} 重複出現，已加頁碼避免覆蓋`);
+        stem = `${baseName}_P${String(i + 1).padStart(3, '0')}`;
+      }
+      usedNames.add(stem);
+      res.stem = stem;
+      items.push(res);
+      cardStates.push({ ...res.initCrop, rot: 0, fullPage: false, dirty: false });
+      selectedMask.push(true);
+      renderResults();
+    }
+    setProgress(100, `全部 ${items.length} 頁處理完成！可快速檢視並於需要時點「✂ 拉框微調」。`);
+  } catch (err) {
+    console.error(err);
+    setProgress(0, '❌ 處理過程發生錯誤：' + err.message);
+  } finally {
+    runBtn.disabled = false;
+  }
+};
+
+window.appSetFilterMode = (m) => {
+  filterMode = m;
+  document.getElementById('fltKeep').classList.toggle('active', m === 'keep');
+  document.getElementById('fltExclude').classList.toggle('active', m === 'exclude');
+};
+
+function parseNumberFilterExpr(expr) {
+  const numSet = new Set(), strSet = new Set();
+  const tokens = String(expr || '').split(/[\s,，、;；]+/).map(t => t.trim()).filter(Boolean);
+  for (const tok of tokens) {
+    const rm = tok.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
+    if (rm) {
+      let a = parseInt(rm[1], 10), b = parseInt(rm[2], 10);
+      if (a > b) [a, b] = [b, a];
+      const cap = Math.min(b, a + 5000);
+      for (let n = a; n <= cap; n++) numSet.add(n);
+    } else if (/^\d+$/.test(tok)) {
+      numSet.add(parseInt(tok, 10));
+      strSet.add(tok.toLowerCase());
+    } else {
+      strSet.add(tok.toLowerCase());
+    }
+  }
+  return { numSet, strSet };
+}
+
+function cardMatchesFilter(idx, parsed) {
+  const inp = document.querySelector(`.fname-input[data-idx="${idx}"]`);
+  const stem = String((inp ? inp.value : items[idx]?.stem) || '').trim();
+  if (!stem) return false;
+  if (parsed.strSet.has(stem.toLowerCase())) return true;
+  if (/^\d+$/.test(stem) && parsed.numSet.has(parseInt(stem, 10))) return true;
+  const lead = stem.match(/^(\d+)/);
+  if (lead && parsed.numSet.has(parseInt(lead[1], 10))) return true;
+  return false;
+}
+
+function updateSelectionUI() {
+  let cnt = 0;
+  items.forEach((_, idx) => {
+    const checked = !!selectedMask[idx];
+    if (checked) cnt++;
+    const card = document.querySelector(`.card[data-idx="${idx}"]`);
+    const chk = document.getElementById(`selChk_${idx}`);
+    if (card) card.classList.toggle('excluded', !checked);
+    if (chk) chk.checked = checked;
+  });
+  const statSel = document.getElementById('statSelected');
+  if (statSel) statSel.textContent = `已勾選 ${cnt} / ${items.length} 張`;
+  const dlBtn = document.getElementById('dlBtn');
+  if (dlBtn) {
+    dlBtn.textContent = `⬇ 下載已勾選 (${cnt} 張 .zip)`;
+    dlBtn.disabled = cnt === 0;
+  }
+}
+
+window.appToggleSel = (idx, checked) => { selectedMask[idx] = !!checked; updateSelectionUI(); };
+window.appSelectAll = (bool) => { selectedMask = items.map(() => !!bool); updateSelectionUI(); };
+window.appInvertSel = () => { selectedMask = items.map((_, i) => !selectedMask[i]); updateSelectionUI(); };
+window.appApplyFilter = () => {
+  const raw = document.getElementById('filterInput').value.trim();
+  if (!raw) { alert('請先輸入要保留或排除的學員號碼（例如：1-10, 15, 22）'); return; }
+  const parsed = parseNumberFilterExpr(raw);
+  if (parsed.numSet.size === 0 && parsed.strSet.size === 0) { alert('無法解析輸入的號碼格式，請輸入數字或區間（例如：1-10, 15）'); return; }
+  items.forEach((_, idx) => {
+    const hit = cardMatchesFilter(idx, parsed);
+    selectedMask[idx] = (filterMode === 'keep') ? hit : !hit;
+  });
+  updateSelectionUI();
+};
+
+function renderResults() {
+  document.getElementById('resultHdr').classList.add('show');
+  document.getElementById('filterBar').classList.add('show');
+  const warnCount = items.filter(it => it.warnings && it.warnings.length).length;
+  document.getElementById('statTotal').textContent = `總計 ${items.length} 頁`;
+  const sw = document.getElementById('statWarn');
+  sw.textContent = `需留意 ${warnCount} 頁`;
+  sw.classList.toggle('warn', warnCount > 0);
+
+  document.getElementById('resultGrid').innerHTML = items.map((it, idx) => {
+    const warnHtml = it.warnings.length ? `<div class="warn-box">⚠ ${escapeHtml(it.warnings.join('；'))}</div>` : '';
+    const confStr = it.studentId ? `${Math.round(it.ocrConfidence * 100)}%` : '未辨識';
+    const rollStr = Math.abs(it.rollAngle) >= 0.35 ? ` · 擺正 ${it.rollAngle > 0 ? '+' : ''}${it.rollAngle}°` : '';
+    const formZh = it.formType === 'profile' ? '基本資料表' : '電測';
+    const snipLabel = it.formType === 'profile' ? '左上角座號原圖裁片：' : '右下角編號原圖裁片：';
+    const prevSrc = renderedCanvases[idx] ? renderedCanvases[idx].toDataURL('image/jpeg', 0.94) : it.photoUri;
+    const editedCls = cardStates[idx]?.dirty ? 'show' : '';
+    const checkedAttr = selectedMask[idx] !== false ? 'checked' : '';
+    return `
+      <div class="card ${warnHtml ? 'warn' : ''} ${checkedAttr ? '' : 'excluded'}" data-idx="${idx}">
+        <div class="card-head">
+          <label class="sel-wrap" title="勾選則匯出至 ZIP，取消則略過">
+            <input type="checkbox" id="selChk_${idx}" ${checkedAttr} onchange="window.appToggleSel(${idx}, this.checked)">
+            <span class="pg-tag">第 ${it.page} 頁 · ${formZh}</span>
+          </label>
+          <span>OCR：${confStr} · ${escapeHtml(it.photoMethod)}${rollStr}</span>
+        </div>
+        <div class="photo-wrap">
+          <div class="photo-stage">
+            <img id="prevImg_${idx}" src="${prevSrc}" alt="${escapeHtml(it.stem)}">
+            <div class="guide-overlay"><div class="g-top"></div><div class="g-mid"></div><div class="g-chin"></div></div>
+            <span class="edited-badge ${editedCls}" id="editedBadge_${idx}">已微調</span>
+          </div>
+        </div>
+        <div class="id-snip">
+          <div class="snip-label">${snipLabel}</div>
+          <img src="${it.idUri}" alt="編號">
+        </div>
+        ${warnHtml}
+        <div class="name-row">
+          <label>檔名：</label>
+          <input type="text" class="fname-input" value="${escapeHtml(it.stem)}" data-idx="${idx}" oninput="window.appSyncName(${idx},this.value)">
+          <span>.jpg</span>
+        </div>
+        <button type="button" class="crop-btn" onclick="window.appOpenModal(${idx})">✂ 拉框微調左右／上下留白</button>
+      </div>`;
+  }).join('');
+  updateSelectionUI();
+}
+
+window.appSyncName = (idx, val) => { if (items[idx]) items[idx].stem = val; };
+
+function loadImgCached(cache, idx, uri) {
+  return new Promise(res => {
+    if (cache[idx]) return res(cache[idx]);
+    const img = new Image();
+    img.onload = () => { cache[idx] = img; res(img); };
+    img.src = uri;
+  });
+}
+
+function setupModalCanvasForImg(img) {
+  activeImg = img;
+  const sc = Math.min(480 / activeImg.naturalWidth, 540 / activeImg.naturalHeight);
+  dispW = Math.round(activeImg.naturalWidth * sc);
+  dispH = Math.round(activeImg.naturalHeight * sc);
+  cropCanvas.width = dispW; cropCanvas.height = dispH;
+  const btn = document.getElementById('fullPageToggleBtn');
+  if (btn) btn.textContent = isFullPageMode ? '🔍 切回大頭照特寫區' : '📄 切換整頁原圖重框';
+  drawModal();
+}
+
+window.appOpenModal = async (idx) => {
+  activeIdx = idx;
+  const st = cardStates[idx];
+  isFullPageMode = !!st.fullPage;
+  draft = { x: st.x, y: st.y, w: st.w, h: st.h, rot: st.rot };
+  document.getElementById('modalTitle').textContent = `✂ 手動拉框微調 — 第 ${idx + 1} 頁（${items[idx].stem}.jpg）`;
+  const autoHint = document.getElementById('modalAutoRotHint');
+  if (autoHint) {
+    const ra = items[idx].rollAngle || 0;
+    if (Math.abs(ra) >= 0.4) {
+      autoHint.style.display = 'block';
+      autoHint.textContent = `✓ 系統已自動擺正 ${ra > 0 ? '+' : ''}${ra.toFixed(1)}° 並驗正（背景表格傾斜屬正常現象，下方滑桿可再微調）`;
+    } else {
+      autoHint.style.display = 'none';
+    }
+  }
+  document.getElementById('modalRotSlider').value = draft.rot;
+  document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
+  const img = isFullPageMode
+    ? await loadImgCached(fullPageImgCache, idx, items[idx].fullPageUri)
+    : await loadImgCached(rawImgCache, idx, items[idx].rawAdjUri);
+  document.getElementById('cropModal').classList.add('open');
+  setupModalCanvasForImg(img);
+};
+
+window.appToggleFullPage = async () => {
+  if (activeIdx < 0) return;
+  isFullPageMode = !isFullPageMode;
+  if (isFullPageMode) {
+    const img = await loadImgCached(fullPageImgCache, activeIdx, items[activeIdx].fullPageUri);
+    const isProf = items[activeIdx].formType === 'profile';
+    // 預設把綠框先放到整頁的大頭照常見區，方便拖曳微調
+    const boxW = 0.16;
+    const boxH = boxW * (img.naturalWidth / img.naturalHeight) / TARGET_RATIO;
+    draft = { x: isProf ? 0.52 : 0.06, y: isProf ? 0.56 : 0.44, w: boxW, h: Math.min(0.45, boxH), rot: 0 };
+    document.getElementById('modalRotSlider').value = 0;
+    document.getElementById('modalRotVal').textContent = '0°';
+    setupModalCanvasForImg(img);
+  } else {
+    const img = await loadImgCached(rawImgCache, activeIdx, items[activeIdx].rawAdjUri);
+    draft = { ...items[activeIdx].initCrop, rot: 0 };
+    document.getElementById('modalRotSlider').value = 0;
+    document.getElementById('modalRotVal').textContent = '0°';
+    setupModalCanvasForImg(img);
+  }
+};
+
+window.appCloseModal = () => { document.getElementById('cropModal').classList.remove('open'); dragMode = null; };
+window.appResetModal = async () => {
+  if (activeIdx < 0) return;
+  isFullPageMode = false;
+  draft = { ...items[activeIdx].initCrop, rot: 0 };
+  document.getElementById('modalRotSlider').value = 0;
+  document.getElementById('modalRotVal').textContent = '0°';
+  const img = await loadImgCached(rawImgCache, activeIdx, items[activeIdx].rawAdjUri);
+  setupModalCanvasForImg(img);
+};
+window.appModalRot = (v) => { if (!draft) return; draft.rot = parseFloat(v); document.getElementById('modalRotVal').textContent = `${draft.rot}°`; drawModal(); };
+function clampDraft() {
+  const minFrac = isFullPageMode ? 0.05 : 0.12;
+  draft.w = Math.max(minFrac, Math.min(1, draft.w)); draft.h = Math.max(minFrac, Math.min(1, draft.h));
+  draft.x = Math.max(0, Math.min(1 - draft.w, draft.x)); draft.y = Math.max(0, Math.min(1 - draft.h, draft.y));
+}
+window.appNudge = (dx, dy) => { if (!draft) return; draft.x += dx / dispW; draft.y += dy / dispH; clampDraft(); drawModal(); };
+window.appScale = (f) => {
+  if (!draft) return;
+  const cx = draft.x + draft.w / 2, cy = draft.y + draft.h / 2;
+  let nw = draft.w * f, nh = draft.h * f;
+  if (nw > 1 || nh > 1) { const k = Math.min(1 / nw, 1 / nh); nw *= k; nh *= k; }
+  const minFrac = isFullPageMode ? 0.05 : 0.15;
+  if (nw < minFrac || nh < minFrac) return;
+  draft.w = nw; draft.h = nh; draft.x = cx - nw / 2; draft.y = cy - nh / 2;
+  clampDraft(); drawModal();
+};
+
+function renderRotatedRaw(img, rotDeg) {
+  const w = img.naturalWidth, h = img.naturalHeight, tmp = makeCanvas(w, h), tctx = tmp.getContext('2d');
+  tctx.fillStyle = '#FFFFFF'; tctx.fillRect(0, 0, w, h);
+  tctx.save(); tctx.translate(w / 2, h / 2); tctx.rotate(rotDeg * Math.PI / 180);
+  tctx.drawImage(img, -w / 2, -h / 2, w, h); tctx.restore();
+  return tmp;
+}
+function getHandles(bx, by, bw, bh) {
+  return [
+    { id:'nw', x:bx, y:by, rx:6, ry:6 }, { id:'ne', x:bx+bw, y:by, rx:6, ry:6 },
+    { id:'sw', x:bx, y:by+bh, rx:6, ry:6 }, { id:'se', x:bx+bw, y:by+bh, rx:6, ry:6 },
+    { id:'n', x:bx+bw/2, y:by, rx:12, ry:5 }, { id:'s', x:bx+bw/2, y:by+bh, rx:12, ry:5 },
+    { id:'w', x:bx, y:by+bh/2, rx:6, ry:16 }, { id:'e', x:bx+bw, y:by+bh/2, rx:6, ry:16 },
+  ];
+}
+function drawModal() {
+  if (!activeImg || !draft) return;
+  const src = draft.rot !== 0 ? renderRotatedRaw(activeImg, draft.rot) : activeImg;
+  cropCtx.clearRect(0, 0, dispW, dispH); cropCtx.drawImage(src, 0, 0, dispW, dispH);
+  const bx = draft.x * dispW, by = draft.y * dispH, bw = draft.w * dispW, bh = draft.h * dispH;
+  cropCtx.fillStyle = 'rgba(0,0,0,0.48)';
+  cropCtx.fillRect(0, 0, dispW, by); cropCtx.fillRect(0, by + bh, dispW, dispH - by - bh);
+  cropCtx.fillRect(0, by, bx, bh); cropCtx.fillRect(bx + bw, by, dispW - bx - bw, bh);
+  cropCtx.strokeStyle = '#00E676'; cropCtx.lineWidth = 2.5; cropCtx.strokeRect(bx, by, bw, bh);
+  cropCtx.save(); cropCtx.setLineDash([5, 4]); cropCtx.lineWidth = 1.2;
+  cropCtx.strokeStyle = 'rgba(255,82,82,0.9)'; cropCtx.beginPath(); cropCtx.moveTo(bx + bw/2, by); cropCtx.lineTo(bx + bw/2, by + bh); cropCtx.stroke();
+  cropCtx.strokeStyle = 'rgba(255,255,255,0.85)'; cropCtx.beginPath(); cropCtx.moveTo(bx, by + bh*0.095); cropCtx.lineTo(bx + bw, by + bh*0.095); cropCtx.stroke();
+  cropCtx.strokeStyle = 'rgba(105,240,174,0.9)'; cropCtx.beginPath(); cropCtx.moveTo(bx, by + bh*0.79); cropCtx.lineTo(bx + bw, by + bh*0.79); cropCtx.stroke();
+  cropCtx.restore();
+  for (const h of getHandles(bx, by, bw, bh)) {
+    cropCtx.fillStyle = (h.id === 'w' || h.id === 'e') ? '#FF5252' : '#FFFFFF';
+    cropCtx.strokeStyle = '#0F6E56'; cropCtx.lineWidth = 2;
+    cropCtx.fillRect(h.x - h.rx, h.y - h.ry, h.rx*2, h.ry*2);
+    cropCtx.strokeRect(h.x - h.rx, h.y - h.ry, h.rx*2, h.ry*2);
+  }
+  const nw = activeImg.naturalWidth, nh = activeImg.naturalHeight;
+  liveCtx.fillStyle = '#FFFFFF'; liveCtx.fillRect(0, 0, TARGET_W, TARGET_H);
+  liveCtx.imageSmoothingEnabled = true; liveCtx.imageSmoothingQuality = 'high';
+  liveCtx.drawImage(src, draft.x * nw, draft.y * nh, draft.w * nw, draft.h * nh, 0, 0, TARGET_W, TARGET_H);
+}
+function getPt(e) {
+  const r = cropCanvas.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: (cx - r.left) * (dispW / r.width), y: (cy - r.top) * (dispH / r.height) };
+}
+function hitTest(pt) {
+  const bx = draft.x * dispW, by = draft.y * dispH, bw = draft.w * dispW, bh = draft.h * dispH;
+  for (const h of getHandles(bx, by, bw, bh)) if (Math.abs(pt.x - h.x) <= h.rx + 6 && Math.abs(pt.y - h.y) <= h.ry + 6) return h.id;
+  if (pt.x >= bx && pt.x <= bx + bw && pt.y >= by && pt.y <= by + bh) return 'move';
+  return null;
+}
+function startDrag(e) {
+  if (!draft) return;
+  const pt = getPt(e), hit = hitTest(pt); if (!hit) return;
+  e.preventDefault(); dragMode = hit;
+  dragStart = { pt, bx: draft.x * dispW, by: draft.y * dispH, bw: draft.w * dispW, bh: draft.h * dispH };
+}
+function moveDrag(e) {
+  if (!draft) return;
+  const pt = getPt(e);
+  if (!dragMode) {
+    const hit = hitTest(pt);
+    const cur = { move:'move', n:'ns-resize', s:'ns-resize', w:'ew-resize', e:'ew-resize', nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize' };
+    cropCanvas.style.cursor = cur[hit] || 'default';
+    return;
+  }
+  e.preventDefault();
+  const dx = pt.x - dragStart.pt.x, dy = pt.y - dragStart.pt.y, lock = document.getElementById('lockRatioChk').checked;
+  let { bx, by, bw, bh } = dragStart; const minPx = isFullPageMode ? 22 : 40;
+  if (dragMode === 'move') { bx = Math.max(0, Math.min(dispW - bw, bx + dx)); by = Math.max(0, Math.min(dispH - bh, by + dy)); }
+  else if (dragMode === 'w') {
+    const right = bx + bw; let nx = Math.max(0, Math.min(right - minPx, bx + dx)), nw = right - nx;
+    if (lock) { let nh = nw / TARGET_RATIO; const cy = by + bh/2; if (nh > dispH) { nh = dispH; nw = nh * TARGET_RATIO; nx = right - nw; } by = Math.max(0, Math.min(dispH - nh, cy - nh/2)); bh = nh; }
+    bx = nx; bw = nw;
+  } else if (dragMode === 'e') {
+    let nw = Math.max(minPx, Math.min(dispW - bx, bw + dx));
+    if (lock) { let nh = nw / TARGET_RATIO; const cy = by + bh/2; if (nh > dispH) { nh = dispH; nw = nh * TARGET_RATIO; } by = Math.max(0, Math.min(dispH - nh, cy - nh/2)); bh = nh; }
+    bw = nw;
+  } else if (dragMode === 'n') {
+    const bot = by + bh; let ny = Math.max(0, Math.min(bot - minPx, by + dy)), nh = bot - ny;
+    if (lock) { let nw = nh * TARGET_RATIO; const cx = bx + bw/2; if (nw > dispW) { nw = dispW; nh = nw / TARGET_RATIO; ny = bot - nh; } bx = Math.max(0, Math.min(dispW - nw, cx - nw/2)); bw = nw; }
+    by = ny; bh = nh;
+  } else if (dragMode === 's') {
+    let nh = Math.max(minPx, Math.min(dispH - by, bh + dy));
+    if (lock) { let nw = nh * TARGET_RATIO; const cx = bx + bw/2; if (nw > dispW) { nw = dispW; nh = nw / TARGET_RATIO; } bx = Math.max(0, Math.min(dispW - nw, cx - nw/2)); bw = nw; }
+    bh = nh;
+  } else {
+    const right = bx + bw, bot = by + bh; let x1 = bx, y1 = by, x2 = right, y2 = bot;
+    if (dragMode.includes('w')) x1 = Math.max(0, Math.min(x2 - minPx, bx + dx));
+    if (dragMode.includes('e')) x2 = Math.min(dispW, Math.max(x1 + minPx, right + dx));
+    if (dragMode.includes('n')) y1 = Math.max(0, Math.min(y2 - minPx, by + dy));
+    if (dragMode.includes('s')) y2 = Math.min(dispH, Math.max(y1 + minPx, bot + dy));
+    let nw = x2 - x1, nh = y2 - y1;
+    if (lock) {
+      nh = nw / TARGET_RATIO;
+      if (dragMode.includes('n')) { y1 = bot - nh; if (y1 < 0) { y1 = 0; nh = bot; nw = nh * TARGET_RATIO; } }
+      else { if (y1 + nh > dispH) { nh = dispH - y1; nw = nh * TARGET_RATIO; } }
+      if (dragMode.includes('w')) x1 = right - nw;
+      if (x1 < 0) x1 = 0;
+    }
+    bx = x1; by = y1; bw = nw; bh = nh;
+  }
+  draft.x = bx / dispW; draft.y = by / dispH; draft.w = bw / dispW; draft.h = bh / dispH;
+  clampDraft(); drawModal();
+}
+cropCanvas.addEventListener('mousedown', startDrag);
+window.addEventListener('mousemove', moveDrag);
+window.addEventListener('mouseup', () => dragMode = null);
+cropCanvas.addEventListener('touchstart', startDrag, { passive: false });
+window.addEventListener('touchmove', moveDrag, { passive: false });
+window.addEventListener('touchend', () => dragMode = null);
+
+window.appApplyModal = () => {
+  if (activeIdx < 0 || !draft) return;
+  cardStates[activeIdx] = { ...draft, fullPage: isFullPageMode, dirty: true };
+  const c = makeCanvas(TARGET_W, TARGET_H);
+  c.getContext('2d').drawImage(liveCanvas, 0, 0);
+  renderedCanvases[activeIdx] = c;
+  document.getElementById(`prevImg_${activeIdx}`).src = c.toDataURL('image/jpeg', 0.94);
+  document.getElementById(`editedBadge_${activeIdx}`).classList.add('show');
+  window.appCloseModal();
+};
+
+function base64ToUint8(dataUri) {
+  const bin = atob(dataUri.split(',')[1]), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function patchJpegDpi(uint8, dpi) {
+  const dpiH = Math.floor(dpi / 256), dpiL = dpi % 256;
+  const jfif = new Uint8Array([0xFF,0xE0,0x00,0x10,0x4A,0x46,0x49,0x46,0x00,0x01,0x01,0x01,dpiH,dpiL,dpiH,dpiL,0x00,0x00]);
+  let start = (uint8[2] === 0xFF && uint8[3] === 0xE0) ? 2 + (uint8[4]*256 + uint8[5]) + 2 : 2;
+  const out = new Uint8Array(2 + jfif.length + uint8.length - start);
+  out.set([0xFF, 0xD8], 0); out.set(jfif, 2); out.set(uint8.slice(start), 2 + jfif.length);
+  return out;
+}
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;} return t; })();
+function crc32(b) { let c=0xFFFFFFFF; for(let i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function buildStoreZip(entries) {
+  const enc = new TextEncoder(), lp = [], cp = []; let off = 0;
+  for (const e of entries) {
+    const nb = enc.encode(e.name), crc = crc32(e.data), sz = e.data.length;
+    const lh = new Uint8Array(30 + nb.length), ldv = new DataView(lh.buffer);
+    ldv.setUint32(0,0x04034b50,true); ldv.setUint16(4,20,true); ldv.setUint16(6,0x0800,true);
+    ldv.setUint32(14,crc,true); ldv.setUint32(18,sz,true); ldv.setUint32(22,sz,true); ldv.setUint16(26,nb.length,true);
+    lh.set(nb, 30); lp.push(lh, e.data);
+    const ch = new Uint8Array(46 + nb.length), cdv = new DataView(ch.buffer);
+    cdv.setUint32(0,0x02014b50,true); cdv.setUint16(4,20,true); cdv.setUint16(6,20,true); cdv.setUint16(8,0x0800,true);
+    cdv.setUint32(16,crc,true); cdv.setUint32(20,sz,true); cdv.setUint32(24,sz,true); cdv.setUint16(28,nb.length,true); cdv.setUint32(42,off,true);
+    ch.set(nb, 46); cp.push(ch); off += lh.length + sz;
+  }
+  const csz = cp.reduce((s,p)=>s+p.length, 0), eo = new Uint8Array(22), edv = new DataView(eo.buffer);
+  edv.setUint32(0,0x06054b50,true); edv.setUint16(8,entries.length,true); edv.setUint16(10,entries.length,true);
+  edv.setUint32(12,csz,true); edv.setUint32(16,off,true);
+  return new Blob([...lp, ...cp, eo], { type:'application/zip' });
+}
+window.appDownloadZip = () => {
+  if (!items.length) return;
+  const used = new Set(), entries = [];
+  items.forEach((it, i) => {
+    if (!selectedMask[i]) return;
+    const inp = document.querySelector(`.fname-input[data-idx="${i}"]`);
+    let safe = ((inp ? inp.value : it.stem) || '未命名').replace(/[\\/:*?"<>|]/g, '').trim() || '未命名';
+    const base = safe; let seq = 2;
+    while (used.has(safe)) safe = `${base}_${seq++}`;
+    used.add(safe);
+    const rawBytes = renderedCanvases[i]
+      ? base64ToUint8(renderedCanvases[i].toDataURL('image/jpeg', 0.95))
+      : base64ToUint8(it.photoUri);
+    entries.push({ name: safe + '.jpg', data: patchJpegDpi(rawBytes, outputDpi) });
+  });
+  if (!entries.length) { alert('目前沒有勾選任何照片！'); return; }
+  const url = URL.createObjectURL(buildStoreZip(entries));
+  const a = document.createElement('a'); a.href = url; a.download = `學員照片_${outputDpi}dpi_${entries.length}張.zip`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+};
+</script>
+</body>
+</html>
