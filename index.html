@@ -163,6 +163,7 @@ body.show-guides .guide-overlay{display:block}
       <span class="pill" id="statSelected">已勾選 0 張</span>
       <span class="pill" id="statWarn">需留意 0 頁</span>
       <span class="pill" id="statRoster" style="display:none"></span>
+      <button type="button" id="clearRosterBtn" class="ubtn" style="display:none;height:26px;padding:0 10px;font-size:11px" onclick="window.appClearRoster()" title="清除已匯入的名單，恢復自動辨識編號">✕ 清除名單</button>
     </div>
     <div class="toolbar">
       <button type="button" id="guideBtn" class="ubtn" onclick="window.appToggleGuides()">📏 顯示構圖參考線</button>
@@ -311,27 +312,61 @@ dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classL
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
 dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
 
+window.appClearRoster = () => {
+  rosterNames = [];
+  csvInput.value = '';
+  document.getElementById('statRoster').style.display = 'none';
+  document.getElementById('clearRosterBtn').style.display = 'none';
+  if (items.length) {
+    const used = new Set();
+    items.forEach((it, idx) => {
+      let base = it.studentId || `未辨識_P${String(it.page).padStart(3, '0')}`;
+      let stem = base;
+      if (used.has(stem)) stem = `${base}_P${String(it.page).padStart(3, '0')}`;
+      used.add(stem);
+      it.stem = stem;
+      const inp = document.querySelector(`.fname-input[data-idx="${idx}"]`);
+      if (inp) inp.value = stem;
+    });
+  }
+};
+
 csvInput.addEventListener('change', (e) => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
+  r.onerror = () => { alert('無法讀取名單檔案，請確認檔案未損壞或未加密。'); csvInput.value = ''; };
   r.onload = (ev) => {
-    const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-    rosterNames = rows.map(row => {
-      const val = Object.values(row).find(v => String(v ?? '').trim() !== '');
-      return val ? String(val).trim() : '';
-    }).filter(Boolean);
-    const badge = document.getElementById('statRoster');
-    badge.style.display = 'inline-block';
-    badge.textContent = `已套用名單 ${rosterNames.length} 筆`;
-    if (items.length) {
-      items.forEach((it, idx) => {
-        if (rosterNames[idx]) {
-          it.stem = rosterNames[idx];
-          const inp = document.querySelector(`.fname-input[data-idx="${idx}"]`);
-          if (inp) inp.value = rosterNames[idx];
-        }
-      });
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      const cleaned = rawRows.map(cols => {
+        const val = (Array.isArray(cols) ? cols : []).find(v => String(v ?? '').trim() !== '');
+        return val !== undefined ? String(val).trim() : '';
+      }).filter(Boolean);
+      if (!cleaned.length) { alert('名單檔案內沒有偵測到有效資料。'); csvInput.value = ''; return; }
+      // 智慧判斷第一列是否為標題列（例如「座號」「編號」「學號」「姓名」「ID」），避免無標題列時吃掉第 1 位學員！
+      const first = cleaned[0];
+      const looksLikeHeader = !/^\d+$/.test(first) && /^(座號|編號|學號|學員編號|檔名|姓名|序號|no\.?|id|name|number|code)$/i.test(first);
+      rosterNames = looksLikeHeader ? cleaned.slice(1) : cleaned;
+      const badge = document.getElementById('statRoster');
+      badge.style.display = 'inline-block';
+      badge.textContent = `已套用名單 ${rosterNames.length} 筆`;
+      document.getElementById('clearRosterBtn').style.display = 'inline-flex';
+      if (items.length) {
+        items.forEach((it, idx) => {
+          if (rosterNames[idx]) {
+            it.stem = rosterNames[idx];
+            const inp = document.querySelector(`.fname-input[data-idx="${idx}"]`);
+            if (inp) inp.value = rosterNames[idx];
+          }
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      alert('名單解析失敗，請確認上傳的是標準 .csv / .xls / .xlsx 檔案。');
+    } finally {
+      csvInput.value = '';
     }
   };
   r.readAsArrayBuffer(f);
@@ -1620,6 +1655,7 @@ window.appRun = async () => {
   items = []; cardStates = []; selectedMask = []; rawImgCache = {}; fullPageImgCache = {}; renderedCanvases = {};
   document.getElementById('resultGrid').innerHTML = '';
 
+  const loadedPdfs = [];
   try {
     await ensureEngines();
     // 收集所有待處理頁面
@@ -1627,6 +1663,7 @@ window.appRun = async () => {
     for (const f of selectedFiles) {
       if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
         const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+        loadedPdfs.push(pdf);
         for (let p = 1; p <= pdf.numPages; p++) pageJobs.push({ type: 'pdf', pdf, p });
       } else {
         pageJobs.push({ type: 'img', file: f });
@@ -1639,18 +1676,28 @@ window.appRun = async () => {
       let detCanvas, hiCanvas;
       if (pageJobs[i].type === 'pdf') {
         const page = await pageJobs[i].pdf.getPage(pageJobs[i].p);
-        // 高畫質 6.0x（432 DPI，對齊協會原網站 exportScale=6.0！）避免 1 吋照被低解析放大變糊
-        const hiVp = page.getViewport({ scale: 6.0 });
-        hiCanvas = makeCanvas(hiVp.width, hiVp.height);
-        await page.render({ canvasContext: hiCanvas.getContext('2d'), viewport: hiVp }).promise;
-        // 同步降採樣 0.5x（scale=3.0）供表格與五官快速偵測
-        detCanvas = makeCanvas(Math.round(hiVp.width * 0.5), Math.round(hiVp.height * 0.5));
-        const dctx = detCanvas.getContext('2d'); dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
-        dctx.drawImage(hiCanvas, 0, 0, detCanvas.width, detCanvas.height);
+        try {
+          // 高畫質 6.0x（432 DPI，對齊協會原網站 exportScale=6.0！）避免 1 吋照被低解析放大變糊
+          const hiVp = page.getViewport({ scale: 6.0 });
+          hiCanvas = makeCanvas(hiVp.width, hiVp.height);
+          await page.render({ canvasContext: hiCanvas.getContext('2d'), viewport: hiVp }).promise;
+          // 同步降採樣 0.5x（scale=3.0）供表格與五官快速偵測
+          detCanvas = makeCanvas(Math.round(hiVp.width * 0.5), Math.round(hiVp.height * 0.5));
+          const dctx = detCanvas.getContext('2d'); dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+          dctx.drawImage(hiCanvas, 0, 0, detCanvas.width, detCanvas.height);
+        } finally {
+          if (typeof page.cleanup === 'function') page.cleanup();
+        }
       } else {
-        const img = await new Promise(res => {
+        const img = await new Promise((res, rej) => {
           const r = new FileReader();
-          r.onload = (ev) => { const o = new Image(); o.onload = () => res(o); o.src = ev.target.result; };
+          r.onerror = () => rej(new Error(`無法讀取圖片檔案：${pageJobs[i].file.name}`));
+          r.onload = (ev) => {
+            const o = new Image();
+            o.onload = () => res(o);
+            o.onerror = () => rej(new Error(`圖片格式異常或已損壞：${pageJobs[i].file.name}`));
+            o.src = ev.target.result;
+          };
           r.readAsDataURL(pageJobs[i].file);
         });
         hiCanvas = makeCanvas(img.naturalWidth, img.naturalHeight);
@@ -1670,16 +1717,20 @@ window.appRun = async () => {
       }
       usedNames.add(stem);
       res.stem = stem;
+      const newIdx = items.length;
       items.push(res);
       cardStates.push({ ...res.initCrop, rot: 0, fullPage: false, dirty: false });
       selectedMask.push(true);
-      renderResults();
+      appendResultCard(res, newIdx);
     }
     setProgress(100, `全部 ${items.length} 頁處理完成！可快速檢視並於需要時點「✂ 拉框微調」。`);
   } catch (err) {
     console.error(err);
     setProgress(0, '❌ 處理過程發生錯誤：' + err.message);
   } finally {
+    for (const pdf of loadedPdfs) {
+      try { if (typeof pdf.destroy === 'function') await pdf.destroy(); } catch (_) {}
+    }
     runBtn.disabled = false;
   }
 };
@@ -1692,7 +1743,9 @@ window.appSetFilterMode = (m) => {
 
 function parseNumberFilterExpr(expr) {
   const numSet = new Set(), strSet = new Set();
-  const tokens = String(expr || '').split(/[\s,，、;；]+/).map(t => t.trim()).filter(Boolean);
+  // 先合併區間符號前後多餘空白（例如「1 - 10」→「1-10」），避免空白切分時把中間號碼漏掉
+  const normalized = String(expr || '').replace(/(\d+)\s*[-~～]\s*(\d+)/g, '$1-$2');
+  const tokens = normalized.split(/[\s,，、;；]+/).map(t => t.trim()).filter(Boolean);
   for (const tok of tokens) {
     const rm = tok.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
     if (rm) {
@@ -1755,25 +1808,16 @@ window.appApplyFilter = () => {
   updateSelectionUI();
 };
 
-function renderResults() {
-  document.getElementById('resultHdr').classList.add('show');
-  document.getElementById('filterBar').classList.add('show');
-  const warnCount = items.filter(it => it.warnings && it.warnings.length).length;
-  document.getElementById('statTotal').textContent = `總計 ${items.length} 頁`;
-  const sw = document.getElementById('statWarn');
-  sw.textContent = `需留意 ${warnCount} 頁`;
-  sw.classList.toggle('warn', warnCount > 0);
-
-  document.getElementById('resultGrid').innerHTML = items.map((it, idx) => {
-    const warnHtml = it.warnings.length ? `<div class="warn-box">⚠ ${escapeHtml(it.warnings.join('；'))}</div>` : '';
-    const confStr = it.studentId ? `${Math.round(it.ocrConfidence * 100)}%` : '未辨識';
-    const rollStr = Math.abs(it.rollAngle) >= 0.35 ? ` · 擺正 ${it.rollAngle > 0 ? '+' : ''}${it.rollAngle}°` : '';
-    const formZh = it.formType === 'profile' ? '基本資料表' : '電測';
-    const snipLabel = it.formType === 'profile' ? '左上角座號原圖裁片：' : '右下角編號原圖裁片：';
-    const prevSrc = renderedCanvases[idx] ? renderedCanvases[idx].toDataURL('image/jpeg', 0.94) : it.photoUri;
-    const editedCls = cardStates[idx]?.dirty ? 'show' : '';
-    const checkedAttr = selectedMask[idx] !== false ? 'checked' : '';
-    return `
+function buildCardHtml(it, idx) {
+  const warnHtml = it.warnings.length ? `<div class="warn-box">⚠ ${escapeHtml(it.warnings.join('；'))}</div>` : '';
+  const confStr = it.studentId ? `${Math.round(it.ocrConfidence * 100)}%` : '未辨識';
+  const rollStr = Math.abs(it.rollAngle) >= 0.35 ? ` · 擺正 ${it.rollAngle > 0 ? '+' : ''}${it.rollAngle}°` : '';
+  const formZh = it.formType === 'profile' ? '基本資料表' : '電測';
+  const snipLabel = it.formType === 'profile' ? '左上角座號原圖裁片：' : '右下角編號原圖裁片：';
+  const prevSrc = renderedCanvases[idx] ? renderedCanvases[idx].toDataURL('image/jpeg', 0.94) : it.photoUri;
+  const editedCls = cardStates[idx]?.dirty ? 'show' : '';
+  const checkedAttr = selectedMask[idx] !== false ? 'checked' : '';
+  return `
       <div class="card ${warnHtml ? 'warn' : ''} ${checkedAttr ? '' : 'excluded'}" data-idx="${idx}">
         <div class="card-head">
           <label class="sel-wrap" title="勾選則匯出至 ZIP，取消則略過">
@@ -1801,8 +1845,27 @@ function renderResults() {
         </div>
         <button type="button" class="crop-btn" onclick="window.appOpenModal(${idx})">✂ 拉框微調左右／上下留白</button>
       </div>`;
-  }).join('');
+}
+
+function updateStatsHeader() {
+  document.getElementById('resultHdr').classList.add('show');
+  document.getElementById('filterBar').classList.add('show');
+  const warnCount = items.filter(it => it.warnings && it.warnings.length).length;
+  document.getElementById('statTotal').textContent = `總計 ${items.length} 頁`;
+  const sw = document.getElementById('statWarn');
+  sw.textContent = `需留意 ${warnCount} 頁`;
+  sw.classList.toggle('warn', warnCount > 0);
   updateSelectionUI();
+}
+
+function appendResultCard(it, idx) {
+  document.getElementById('resultGrid').insertAdjacentHTML('beforeend', buildCardHtml(it, idx));
+  updateStatsHeader();
+}
+
+function renderResults() {
+  document.getElementById('resultGrid').innerHTML = items.map((it, idx) => buildCardHtml(it, idx)).join('');
+  updateStatsHeader();
 }
 
 window.appSyncName = (idx, val) => { if (items[idx]) items[idx].stem = val; };
@@ -1827,22 +1890,25 @@ function setupModalCanvasForImg(img) {
   drawModal();
 }
 
+function updateModalAutoRotHint() {
+  const autoHint = document.getElementById('modalAutoRotHint');
+  if (!autoHint || activeIdx < 0) return;
+  const ra = items[activeIdx]?.rollAngle || 0;
+  if (!isFullPageMode && Math.abs(ra) >= 0.4) {
+    autoHint.style.display = 'block';
+    autoHint.textContent = `✓ 系統已自動擺正 ${ra > 0 ? '+' : ''}${ra.toFixed(1)}° 並驗正（背景表格傾斜屬正常現象，下方滑桿可再微調）`;
+  } else {
+    autoHint.style.display = 'none';
+  }
+}
+
 window.appOpenModal = async (idx) => {
   activeIdx = idx;
   const st = cardStates[idx];
   isFullPageMode = !!st.fullPage;
   draft = { x: st.x, y: st.y, w: st.w, h: st.h, rot: st.rot };
   document.getElementById('modalTitle').textContent = `✂ 手動拉框微調 — 第 ${idx + 1} 頁（${items[idx].stem}.jpg）`;
-  const autoHint = document.getElementById('modalAutoRotHint');
-  if (autoHint) {
-    const ra = items[idx].rollAngle || 0;
-    if (Math.abs(ra) >= 0.4) {
-      autoHint.style.display = 'block';
-      autoHint.textContent = `✓ 系統已自動擺正 ${ra > 0 ? '+' : ''}${ra.toFixed(1)}° 並驗正（背景表格傾斜屬正常現象，下方滑桿可再微調）`;
-    } else {
-      autoHint.style.display = 'none';
-    }
-  }
+  updateModalAutoRotHint();
   document.getElementById('modalRotSlider').value = draft.rot;
   document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
   const img = isFullPageMode
@@ -1855,6 +1921,7 @@ window.appOpenModal = async (idx) => {
 window.appToggleFullPage = async () => {
   if (activeIdx < 0) return;
   isFullPageMode = !isFullPageMode;
+  updateModalAutoRotHint();
   if (isFullPageMode) {
     const img = await loadImgCached(fullPageImgCache, activeIdx, items[activeIdx].fullPageUri);
     const isProf = items[activeIdx].formType === 'profile';
@@ -1878,6 +1945,7 @@ window.appCloseModal = () => { document.getElementById('cropModal').classList.re
 window.appResetModal = async () => {
   if (activeIdx < 0) return;
   isFullPageMode = false;
+  updateModalAutoRotHint();
   draft = { ...items[activeIdx].initCrop, rot: 0 };
   document.getElementById('modalRotSlider').value = 0;
   document.getElementById('modalRotVal').textContent = '0°';
@@ -1887,8 +1955,21 @@ window.appResetModal = async () => {
 window.appModalRot = (v) => { if (!draft) return; draft.rot = parseFloat(v); document.getElementById('modalRotVal').textContent = `${draft.rot}°`; drawModal(); };
 function clampDraft() {
   const minFrac = isFullPageMode ? 0.05 : 0.12;
-  draft.w = Math.max(minFrac, Math.min(1, draft.w)); draft.h = Math.max(minFrac, Math.min(1, draft.h));
-  draft.x = Math.max(0, Math.min(1 - draft.w, draft.x)); draft.y = Math.max(0, Math.min(1 - draft.h, draft.y));
+  const lock = document.getElementById('lockRatioChk')?.checked && dispW > 0 && dispH > 0;
+  if (lock) {
+    let bw = draft.w * dispW, bh = draft.h * dispH;
+    const minW = Math.max(minFrac * dispW, (minFrac * dispH) * TARGET_RATIO);
+    if (bw < minW) { bw = minW; bh = bw / TARGET_RATIO; }
+    if (bw > dispW) { bw = dispW; bh = bw / TARGET_RATIO; }
+    if (bh > dispH) { bh = dispH; bw = bh * TARGET_RATIO; }
+    draft.w = bw / dispW;
+    draft.h = bh / dispH;
+  } else {
+    draft.w = Math.max(minFrac, Math.min(1, draft.w));
+    draft.h = Math.max(minFrac, Math.min(1, draft.h));
+  }
+  draft.x = Math.max(0, Math.min(1 - draft.w, draft.x));
+  draft.y = Math.max(0, Math.min(1 - draft.h, draft.y));
 }
 window.appNudge = (dx, dy) => { if (!draft) return; draft.x += dx / dispW; draft.y += dy / dispH; clampDraft(); drawModal(); };
 window.appScale = (f) => {
