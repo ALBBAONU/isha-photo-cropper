@@ -13,11 +13,17 @@
 }
 body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
 button,input{font:inherit}
-.hdr{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.hdr{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.hdr-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800}
-.logo::before{content:'測';width:34px;height:34px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:900}
+.logo::before{content:'測';width:34px;height:34px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:900;flex-shrink:0}
 .logo span{color:var(--primary)}
 .badge-web{font-size:11px;background:#E8F0FE;color:#1A56DB;padding:3px 8px;border-radius:999px;font-weight:800}
+.view-switch{display:inline-flex;background:#E6EFEA;border:1px solid var(--primary);border-radius:9px;padding:3px;gap:3px}
+.view-switch button{border:none;background:transparent;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:800;color:var(--primary);cursor:pointer;white-space:nowrap}
+.view-switch button.active{background:var(--primary);color:#fff}
+.mob-cfg-btn{display:none}
+.mob-cfg-summary{display:none;font-size:12px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;justify-content:space-between;align-items:center;gap:8px}
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .seg{display:flex;background:#EEF2EF;border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
 .seg button{border:none;background:transparent;padding:5px 11px;border-radius:6px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer}
@@ -56,17 +62,28 @@ button,input{font:inherit}
 .filter-chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
 .stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{padding:5px 12px;border-radius:999px;background:var(--primary-weak);color:var(--primary);font-size:12px;font-weight:800}
+.pill.red{background:#FFEBEE;color:#C62828}
+.pill.yellow{background:#FFF8E1;color:#B26A00}
+.pill.green{background:#E8F5E9;color:#1B7A43}
 .pill.warn{background:#FFF3E0;color:var(--amber)}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:16px}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.04);transition:opacity .15s,filter .15s}
-.card.warn{border:2px solid var(--red);background:#FFFDFC}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.04);transition:opacity .15s,filter .15s,border-color .15s}
+.card.warn-red{border:2.5px solid var(--red);background:#FFFDFC;box-shadow:0 6px 18px rgba(216,78,69,.12)}
+.card.warn-yellow{border:2px solid #E5A00D;background:#FFFEFA}
+.card.confirmed{border:2px solid #1E8E4E;background:#F9FEFB}
 .card.excluded{opacity:.42;filter:grayscale(65%);border-style:dashed}
 body.only-selected .card.excluded{display:none}
-.card-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);gap:6px}
+body.only-issues .card[data-state="ok"],
+body.only-issues .card[data-state="confirmed"]{display:none}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);gap:6px;flex-wrap:wrap}
 .sel-wrap{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .sel-wrap input[type="checkbox"]{width:16px;height:16px;accent-color:var(--primary);cursor:pointer}
 .pg-tag{font-weight:800;color:var(--ink);background:#EEF2EF;padding:3px 8px;border-radius:6px}
+.state-tag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px}
+.state-tag.red{background:#FFEBEE;color:#C62828}
+.state-tag.yellow{background:#FFF8E1;color:#A15D00}
+.state-tag.green{background:#E8F5E9;color:#1B7A43}
 .photo-wrap{width:100%;height:252px;background:#F0F4F1;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:8px}
 .photo-stage{position:relative;height:100%;aspect-ratio:413/531}
 .photo-stage img{width:100%;height:100%;object-fit:cover;border:1px solid #CCC}
@@ -80,44 +97,137 @@ body.show-guides .guide-overlay{display:block}
 .id-snip{background:var(--soft);border:1px dashed var(--line-strong);border-radius:6px;padding:8px;text-align:center}
 .snip-label{font-size:11px;color:var(--muted);margin-bottom:4px;text-align:left}
 .id-snip img{max-width:100%;max-height:58px;object-fit:contain}
-.warn-box{font-size:12px;color:#B71C1C;background:#FFEBEE;padding:7px 10px;border-radius:6px;font-weight:700}
+.warn-box{font-size:12px;color:#B71C1C;background:#FFEBEE;padding:7px 10px;border-radius:6px;font-weight:700;line-height:1.45}
+.warn-box.yellow{color:#8C5200;background:#FFF8E1}
+.warn-box.confirmed-note{color:#1B7A43;background:#E8F5E9}
 .name-row{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
 .fname-input{flex:1;padding:6px 8px;border:1px solid var(--line-strong);border-radius:6px;font-size:14px;font-weight:700;color:var(--primary)}
-.crop-btn{width:100%;padding:8px 10px;border:1px solid var(--primary);border-radius:8px;background:var(--primary-weak);color:var(--primary);font-size:12px;font-weight:800;cursor:pointer}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.crop-btn{flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--primary);border-radius:8px;background:var(--primary-weak);color:var(--primary);font-size:12px;font-weight:800;cursor:pointer}
 .crop-btn:hover{background:var(--primary);color:#fff}
+.confirm-btn{padding:8px 10px;border:1px solid #1E8E4E;border-radius:8px;background:#E8F5E9;color:#1B7A43;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.confirm-btn:hover{background:#1E8E4E;color:#fff}
+.confirm-btn.undo{border-color:var(--line-strong);background:#fff;color:var(--muted)}
+.confirm-btn.undo:hover{background:var(--soft);color:var(--ink)}
 
 /* 手動拉框微調 Modal */
 .modal-bg{position:fixed;inset:0;background:rgba(20,26,23,0.78);z-index:500;display:none;align-items:center;justify-content:center;padding:18px}
 .modal-bg.open{display:flex}
-.modal-box{background:#fff;border-radius:14px;width:min(960px,96vw);max-height:94vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.35);display:flex;flex-direction:column}
-.modal-hdr{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-.modal-hdr h2{font-size:16px;color:var(--primary)}
-.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
-.modal-body{padding:18px 20px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,0.85fr);gap:20px;align-items:start}
-@media (max-width:760px){.modal-body{grid-template-columns:1fr}}
+.modal-box{background:#fff;border-radius:14px;width:min(980px,96vw);max-height:94vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.modal-hdr{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modal-hdr-left{display:flex;align-items:center;gap:10px;min-width:0}
+.modal-hdr h2{font-size:15px;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-preview-wrap{display:none;position:relative;height:56px;aspect-ratio:413/531;background:#1F2523;border-radius:4px;overflow:hidden;border:1px solid var(--line-strong);flex-shrink:0}
+.mini-preview-wrap canvas{width:100%;height:100%;display:block}
+.modal-hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.modal-close{border:none;background:none;font-size:22px;cursor:pointer;color:var(--muted);padding:4px 8px}
+.modal-body{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,0.85fr);gap:18px;align-items:start}
 .editor-tip{font-size:12px;color:#47544D;background:var(--bg);padding:8px 10px;border-radius:8px;line-height:1.5;margin-bottom:10px}
-.canvas-stage{background:#1C2220;border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:center;user-select:none}
+.canvas-stage{background:#1C2220;border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none}
 #cropCanvas{display:block;max-width:100%;max-height:58vh;touch-action:none}
-.preview-pane{display:flex;flex-direction:column;gap:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px}
+.preview-pane{display:flex;flex-direction:column;gap:11px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px}
 .live-preview-box{display:flex;justify-content:center;background:#1F2523;padding:12px;border-radius:8px}
-.live-preview-stage{position:relative;width:190px;aspect-ratio:413/531}
+.live-preview-stage{position:relative;width:186px;aspect-ratio:413/531}
 #livePreviewCanvas{width:100%;height:100%;display:block;border:1px solid rgba(255,255,255,0.25)}
 .live-guides{position:absolute;inset:0;pointer-events:none}
 .ctrl-row{display:flex;align-items:center;gap:8px;font-size:12px}
-.ctrl-row span{width:44px;color:#47544D;font-weight:700}
-.ctrl-row input[type="range"]{flex:1;accent-color:var(--primary)}
-.ctrl-row b{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.ctrl-row span{width:44px;color:#47544D;font-weight:700;flex-shrink:0}
+.ctrl-row input[type="range"]{flex:1;accent-color:var(--primary);height:26px}
+.ctrl-row b{width:48px;text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
 .nudge-group{display:flex;flex-wrap:wrap;gap:6px}
-.nbtn{padding:5px 9px;border:1px solid var(--line-strong);background:#fff;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
+.nbtn{padding:6px 10px;border:1px solid var(--line-strong);background:#fff;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;user-select:none;touch-action:manipulation}
 .nbtn:hover{border-color:var(--primary);color:var(--primary)}
+.nbtn:active{background:var(--primary-weak)}
 .lock-row{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer}
-.modal-ftr{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.kb-hint{font-size:11px;color:var(--muted);background:#EFF3F0;padding:6px 8px;border-radius:6px;line-height:1.45}
+.modal-ftr{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.modal-ftr-right{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 底部手機快捷列（預設隱藏，僅手機版顯示） */
+.mobile-dock{display:none;position:fixed;left:0;right:0;bottom:0;z-index:200;background:rgba(255,255,255,0.97);backdrop-filter:blur(12px);border-top:1px solid var(--line-strong);padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px));gap:8px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.mobile-dock button{flex:1;min-height:44px;border-radius:10px;font-size:13px;font-weight:800;border:1px solid var(--line-strong);background:#fff;color:var(--ink);cursor:pointer}
+.mobile-dock button.active-issue{background:#C62828;border-color:#C62828;color:#fff}
+.mobile-dock button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.mobile-dock button:disabled{opacity:.45}
+
+/* ==================== 📱 手機友善版樣式（由上方切換鈕控制） ==================== */
+body.view-mobile{padding-bottom:84px}
+body.view-mobile .hdr{position:static;padding:10px 12px;gap:8px}
+body.view-mobile .hdr-left{width:100%;justify-content:space-between;gap:8px}
+body.view-mobile .logo{font-size:14px;gap:7px}
+body.view-mobile .logo::before{width:28px;height:28px;font-size:13px}
+body.view-mobile .badge-web{display:none}
+body.view-mobile .mob-cfg-btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);background:#fff;font-size:12px;font-weight:800;color:var(--ink);cursor:pointer}
+body.view-mobile .mob-cfg-summary{display:flex}
+body.view-mobile .hdr .toolbar{display:none;width:100%;padding-top:6px;border-top:1px dashed var(--line);gap:8px}
+body.view-mobile .hdr.cfg-open .toolbar{display:flex}
+body.view-mobile .hdr .toolbar .seg{width:100%;justify-content:space-between}
+body.view-mobile .hdr .toolbar .seg button{flex:1;min-height:40px;font-size:12px}
+body.view-mobile .hdr .toolbar .ubtn{width:100%;min-height:44px;justify-content:center}
+body.view-mobile .wrap{padding:12px}
+body.view-mobile .dropzone{padding:22px 14px;margin-bottom:14px}
+body.view-mobile .dropzone h2{font-size:16px}
+body.view-mobile .mob-run-wrap{display:block;margin-bottom:14px}
+.mob-run-wrap{display:none}
+body.view-mobile .mob-run-wrap .ubtn{width:100%;min-height:48px;justify-content:center;font-size:15px;border-radius:12px}
+body.view-mobile .result-hdr{padding:12px;gap:10px}
+body.view-mobile .result-hdr .toolbar{width:100%;gap:8px}
+body.view-mobile .result-hdr .toolbar .ubtn{flex:1;min-height:44px;justify-content:center;font-size:12px;padding:0 8px}
+body.view-mobile .filter-bar{padding:10px 12px;gap:8px}
+body.view-mobile .filter-bar .seg{width:100%}
+body.view-mobile .filter-bar .seg button{flex:1;min-height:40px}
+body.view-mobile .filter-input{min-width:100%;height:42px;font-size:15px}
+body.view-mobile .filter-btn{min-height:42px;flex:1}
+body.view-mobile .grid{grid-template-columns:1fr;gap:14px}
+body.view-mobile .card{padding:14px;border-radius:12px}
+body.view-mobile .photo-wrap{height:310px}
+body.view-mobile .fname-input{height:42px;font-size:16px}
+body.view-mobile .crop-btn,
+body.view-mobile .confirm-btn{min-height:44px;font-size:13px}
+body.view-mobile .mobile-dock.show{display:flex}
+
+/* 手機版全螢幕微調 Modal */
+body.view-mobile .modal-bg{padding:0}
+body.view-mobile .modal-box{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;overflow:hidden}
+body.view-mobile .modal-hdr{padding:8px 12px;flex-shrink:0}
+body.view-mobile .modal-hdr h2{font-size:13px}
+body.view-mobile .mini-preview-wrap{display:block}
+body.view-mobile .modal-body{flex:1;min-height:0;padding:8px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+body.view-mobile .modal-editor-col{flex:1;min-height:0;display:flex;flex-direction:column}
+body.view-mobile .editor-tip{padding:5px 8px;margin-bottom:6px;font-size:11px}
+body.view-mobile .editor-tip .tip-text{display:none}
+body.view-mobile .canvas-stage{flex:1;min-height:0;padding:6px;border-radius:8px}
+body.view-mobile #cropCanvas{max-height:100%;max-width:100%}
+body.view-mobile .preview-pane{flex-shrink:0;padding:8px 10px;gap:7px;border-radius:8px}
+body.view-mobile .preview-pane h3,
+body.view-mobile .live-preview-box,
+body.view-mobile .kb-hint{display:none}
+body.view-mobile .ctrl-row{font-size:12px}
+body.view-mobile .ctrl-row input[type="range"]{height:30px}
+body.view-mobile .nudge-group{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+body.view-mobile .nbtn{min-height:40px;font-size:12px;padding:4px 6px}
+body.view-mobile .nbtn.pc-zoom-btn{display:none}
+body.view-mobile .modal-ftr{padding:8px 10px calc(8px + env(safe-area-inset-bottom, 0px));flex-shrink:0;gap:6px;flex-wrap:nowrap}
+body.view-mobile .modal-ftr .ubtn{min-height:44px;padding:0 10px;font-size:12px;justify-content:center;flex:1}
+body.view-mobile .modal-ftr-right{flex:2.2;gap:6px;flex-wrap:nowrap}
+body.view-mobile .modal-ftr .pc-cancel-btn{display:none}
+@media (max-width:760px){body.view-pc .modal-body{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
-<div class="hdr">
-  <div class="logo">電腦測驗<span>大頭照自動擷取系統</span> <span class="badge-web">純前端免安裝版</span></div>
+<div class="hdr" id="mainHdr">
+  <div class="hdr-left">
+    <div class="logo">電腦測驗<span>大頭照自動擷取系統</span> <span class="badge-web">純前端免安裝版</span></div>
+    <div class="view-switch" title="切換電腦版／手機版介面（不清除已處理資料）">
+      <button type="button" id="viewPcBtn" class="active" onclick="window.appSetViewMode('pc')">💻 電腦版</button>
+      <button type="button" id="viewMobBtn" onclick="window.appSetViewMode('mobile')">📱 手機版</button>
+    </div>
+  </div>
+  <div class="mob-cfg-summary">
+    <span id="mobCfgText">設定：電測 · 自動挑最佳 · 600 DPI</span>
+    <button type="button" class="mob-cfg-btn" id="mobCfgBtn" onclick="window.appToggleMobCfg()">⚙ 設定</button>
+  </div>
   <div class="toolbar">
     <div class="seg" title="選擇匯入的表單類型">
       <button type="button" id="formExam" class="active" onclick="window.appSetForm('exam')">📋 電測（報名表）</button>
@@ -148,6 +258,9 @@ body.show-guides .guide-overlay{display:block}
     <div class="file-pill-list" id="fileList"></div>
     <input type="file" id="fileInput" accept=".pdf,image/*" multiple style="display:none">
   </div>
+  <div class="mob-run-wrap">
+    <button type="button" class="ubtn primary" id="mobRunBtn" disabled onclick="window.appRun()">⚡ 一鍵自動裁切與編號</button>
+  </div>
 
   <div class="progress-card" id="progressCard">
     <div class="prog-head">
@@ -161,12 +274,16 @@ body.show-guides .guide-overlay{display:block}
     <div class="stats">
       <span class="pill" id="statTotal">總計 0 頁</span>
       <span class="pill" id="statSelected">已勾選 0 張</span>
-      <span class="pill" id="statWarn">需留意 0 頁</span>
+      <span class="pill red" id="statRed">🔴 待處理 0</span>
+      <span class="pill yellow" id="statYellow">🟡 建議看 0</span>
+      <span class="pill green" id="statConfirmed">🟢 已確認 0</span>
       <span class="pill" id="statRoster" style="display:none"></span>
       <button type="button" id="clearRosterBtn" class="ubtn" style="display:none;height:26px;padding:0 10px;font-size:11px" onclick="window.appClearRoster()" title="清除已匯入的名單，恢復自動辨識編號">✕ 清除名單</button>
     </div>
     <div class="toolbar">
-      <button type="button" id="guideBtn" class="ubtn" onclick="window.appToggleGuides()">📏 顯示構圖參考線</button>
+      <button type="button" id="onlyIssuesBtn" class="ubtn" onclick="window.appToggleOnlyIssues()">⚠️ 只看異常</button>
+      <button type="button" id="sortBtn" class="ubtn" onclick="window.appToggleSortMode()">🔀 異常優先</button>
+      <button type="button" id="guideBtn" class="ubtn" onclick="window.appToggleGuides()">📏 參考線</button>
       <button type="button" id="dlBtn" class="ubtn primary" onclick="window.appDownloadZip()">⬇ 下載已勾選 (.zip)</button>
     </div>
   </div>
@@ -188,19 +305,34 @@ body.show-guides .guide-overlay{display:block}
   <div class="grid" id="resultGrid"></div>
 </div>
 
+<!-- 手機版底部快捷列 -->
+<div class="mobile-dock" id="mobileDock">
+  <button type="button" id="dockIssueBtn" onclick="window.appToggleOnlyIssues()">⚠️ 只看異常</button>
+  <button type="button" id="dockSortBtn" onclick="window.appToggleSortMode()">🔀 異常優先</button>
+  <button type="button" id="dockDlBtn" class="primary" onclick="window.appDownloadZip()">⬇ 下載 ZIP</button>
+</div>
+
 <!-- 互動式手動拉框微調視窗 -->
 <div class="modal-bg" id="cropModal">
   <div class="modal-box">
     <div class="modal-hdr">
-      <h2 id="modalTitle">✂ 手動拉框微調</h2>
-      <button type="button" class="modal-close" onclick="window.appCloseModal()">✕</button>
+      <div class="modal-hdr-left">
+        <div class="mini-preview-wrap" title="即時成品預覽 (413 × 531)">
+          <canvas id="mobileMiniPreview" width="413" height="531"></canvas>
+          <div class="live-guides"><div class="g-top"></div><div class="g-mid"></div><div class="g-chin"></div></div>
+        </div>
+        <h2 id="modalTitle">✂ 手動拉框微調</h2>
+      </div>
+      <div class="modal-hdr-right">
+        <button type="button" class="modal-close" onclick="window.appCloseModal()">✕</button>
+      </div>
     </div>
     <div class="modal-body">
-      <div>
-      <div class="editor-tip" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <span><b>操作方式：</b>拖動綠框的 <b>左右紅色把手</b>、上下把手或四角調整留白，或按住綠框中間平移。</span>
-        <button type="button" id="fullPageToggleBtn" class="nbtn" style="border-color:var(--primary);color:var(--primary);padding:5px 10px" onclick="window.appToggleFullPage()">📄 切換整頁原圖重框</button>
-      </div>
+      <div class="modal-editor-col">
+        <div class="editor-tip" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="tip-text"><b>操作方式：</b>拖動綠框的 <b>左右紅色把手</b>、上下把手或四角調整留白，或按住綠框中間平移；滾輪可縮放。</span>
+          <button type="button" id="fullPageToggleBtn" class="nbtn" style="border-color:var(--primary);color:var(--primary);padding:5px 10px" onclick="window.appToggleFullPage()">📄 切換整頁原圖重框</button>
+        </div>
         <div class="canvas-stage"><canvas id="cropCanvas"></canvas></div>
       </div>
       <div class="preview-pane">
@@ -214,25 +346,32 @@ body.show-guides .guide-overlay{display:block}
         <label class="lock-row"><input type="checkbox" id="lockRatioChk" checked> 鎖定標準比例 (413 : 531)</label>
         <div id="modalAutoRotHint" style="font-size:11px;color:#0F6E56;background:#E6F2EE;padding:5px 8px;border-radius:6px;display:none"></div>
         <div class="ctrl-row">
+          <span>縮放</span>
+          <input type="range" id="modalZoomSlider" min="55" max="200" step="1" value="100" oninput="window.appModalZoom(this.value)">
+          <b id="modalZoomVal">100%</b>
+        </div>
+        <div class="ctrl-row">
           <span>旋轉</span>
           <input type="range" id="modalRotSlider" min="-12" max="12" step="0.5" value="0" oninput="window.appModalRot(this.value)">
           <b id="modalRotVal">0°</b>
         </div>
         <div class="nudge-group">
-          <button type="button" class="nbtn" onclick="window.appNudge(-4,0)">◀ 往左移</button>
-          <button type="button" class="nbtn" onclick="window.appNudge(4,0)">往右移 ▶</button>
-          <button type="button" class="nbtn" onclick="window.appNudge(0,-4)">▲ 往上移</button>
-          <button type="button" class="nbtn" onclick="window.appNudge(0,4)">▼ 往下移</button>
-          <button type="button" class="nbtn" onclick="window.appScale(0.96)">＋ 放大一點</button>
-          <button type="button" class="nbtn" onclick="window.appScale(1.04)">－ 縮小一點</button>
+          <button type="button" class="nbtn nudge-hold" data-dx="-4" data-dy="0">◀ 左移</button>
+          <button type="button" class="nbtn nudge-hold" data-dx="4" data-dy="0">右移 ▶</button>
+          <button type="button" class="nbtn nudge-hold" data-dx="0" data-dy="-4">▲ 上移</button>
+          <button type="button" class="nbtn nudge-hold" data-dx="0" data-dy="4">▼ 下移</button>
+          <button type="button" class="nbtn pc-zoom-btn" onclick="window.appScale(0.96)">＋ 放大一點</button>
+          <button type="button" class="nbtn pc-zoom-btn" onclick="window.appScale(1.04)">－ 縮小一點</button>
         </div>
+        <div class="kb-hint">⌨ 快捷鍵：方向鍵微移（Shift 大步）· 滾輪／+/- 縮放 · N/P 切換異常 · Enter 確認 · Esc 取消</div>
       </div>
     </div>
     <div class="modal-ftr">
-      <button type="button" class="ubtn" onclick="window.appResetModal()">↺ 重置回自動裁切</button>
-      <div style="display:flex;gap:8px">
-        <button type="button" class="ubtn" onclick="window.appCloseModal()">取消</button>
-        <button type="button" class="ubtn primary" onclick="window.appApplyModal()">✓ 套用此張裁切</button>
+      <button type="button" class="ubtn" onclick="window.appResetModal()">↺ 重置</button>
+      <div class="modal-ftr-right">
+        <button type="button" class="ubtn pc-cancel-btn" onclick="window.appCloseModal()">取消</button>
+        <button type="button" class="ubtn" id="nextIssueBtn" onclick="window.appNextIssue(1)">下一張異常 ▶</button>
+        <button type="button" class="ubtn primary" onclick="window.appApplyModal()">✓ 套用並確認</button>
       </div>
     </div>
   </div>
@@ -246,13 +385,29 @@ import { FilesetResolver, FaceLandmarker } from 'https://cdn.jsdelivr.net/npm/@m
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
+// ==================== 證件照構圖常數（數值維持已調校最佳版本，請勿隨意更動） ====================
 const TARGET_W = 413, TARGET_H = 531, TARGET_RATIO = TARGET_W / TARGET_H;
 const TARGET_TOP_MARGIN = 0.095, TARGET_CHIN_Y_RATIO = 0.79;
 
+// ==================== 裁後異常覆檢門檻（以 60 頁實測 PDF 校準，僅用於紅／黃標記，不影響裁切） ====================
+const AUDIT_MAX_TILT_DEG = 12.0;        // 雙眼傾斜角絕對值上限（紅）
+const AUDIT_MAX_RES_ROLL_DEG = 5.0;     // 成品殘留歪斜上限（紅）
+const AUDIT_TOP_DARK_RED = 0.06;        // 成品最上緣 2.8% 深色頭髮比例（紅：疑切頭頂）
+const AUDIT_CHIN_RED_HI = 0.95;         // 成品下巴位置過低（紅：疑切下巴）
+const AUDIT_CHIN_RED_LO = 0.58;         // 成品下巴位置過高（紅）
+const AUDIT_CHIN_YEL_HI = 0.90;         // 成品下巴略偏低（黃）
+const AUDIT_CHIN_YEL_LO = 0.66;         // 成品下巴略偏高（黃）
+const AUDIT_FACE_H_YEL_LO = 0.28;       // 成品人臉佔高偏小（黃）
+const AUDIT_FACE_H_YEL_HI = 0.72;       // 成品人臉佔高偏大（黃）
+const AUDIT_CENTER_OFF_YEL = 0.055;     // 成品人臉水平偏心（黃）
+const AUDIT_OCR_CONF_YEL = 0.75;        // 編號辨識信心偏低（黃）
+const IOS_SAFE_MAX_PIXELS = 15500000;   // iPhone/iPad WebKit 單一畫布安全像素上限（低於 16.77M）
+
 let selectedFiles = [], outputDpi = 600, preferSlot = 'best', formMode = 'exam', filterMode = 'keep', rosterNames = [];
+let viewMode = 'pc', sortMode = 'issue', onlyIssuesMode = false;
 let faceLandmarker = null, ocrWorker = null;
 let items = [], cardStates = [], selectedMask = [], rawImgCache = {}, fullPageImgCache = {}, renderedCanvases = {};
-let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, dragMode = null, dragStart = null, dispW = 0, dispH = 0;
+let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, dragMode = null, dragStart = null, activePointerId = null, dispW = 0, dispH = 0, modalBaseW = 0.5;
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
@@ -261,6 +416,59 @@ const cropCanvas = document.getElementById('cropCanvas');
 const cropCtx = cropCanvas.getContext('2d');
 const liveCanvas = document.getElementById('livePreviewCanvas');
 const liveCtx = liveCanvas.getContext('2d');
+const miniPreviewCanvas = document.getElementById('mobileMiniPreview');
+const miniPreviewCtx = miniPreviewCanvas ? miniPreviewCanvas.getContext('2d') : null;
+
+function isIOSDevice() {
+  return /iP(ad|hone|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function getPdfHiScale(page) {
+  // 電腦與 Android 維持原版 6.0x（432 DPI），逐像素與原本完全相同；僅 iOS 自動保護避免 WebKit 畫布超限白屏
+  if (!isIOSDevice()) return 6.0;
+  const vp1 = page.getViewport({ scale: 1.0 });
+  const pxAt6 = vp1.width * vp1.height * 36.0;
+  if (pxAt6 <= IOS_SAFE_MAX_PIXELS) return 6.0;
+  return Math.max(3.5, Math.min(6.0, Math.sqrt(IOS_SAFE_MAX_PIXELS / Math.max(1, vp1.width * vp1.height))));
+}
+
+function updateMobCfgSummary() {
+  const el = document.getElementById('mobCfgText');
+  if (!el) return;
+  const formTxt = formMode === 'profile' ? '基本資料表' : '電測';
+  const prefMap = { best: '自動挑最佳', lower: '優先下方', upper: '優先上方' };
+  const prefTxt = formMode === 'profile' ? '4格自動挑最佳' : (prefMap[preferSlot] || '自動挑最佳');
+  el.textContent = `設定：${formTxt} · ${prefTxt} · ${outputDpi} DPI`;
+}
+
+window.appToggleMobCfg = () => {
+  const hdr = document.getElementById('mainHdr');
+  const open = hdr.classList.toggle('cfg-open');
+  const btn = document.getElementById('mobCfgBtn');
+  if (btn) btn.textContent = open ? '✕ 收合設定' : '⚙ 設定';
+};
+
+window.appSetViewMode = (mode, persist = true) => {
+  viewMode = (mode === 'mobile') ? 'mobile' : 'pc';
+  document.body.classList.toggle('view-mobile', viewMode === 'mobile');
+  document.body.classList.toggle('view-pc', viewMode === 'pc');
+  document.getElementById('viewPcBtn')?.classList.toggle('active', viewMode === 'pc');
+  document.getElementById('viewMobBtn')?.classList.toggle('active', viewMode === 'mobile');
+  if (persist) {
+    try { localStorage.setItem('isha_view_mode', viewMode); } catch (_) {}
+  }
+  // 若微調視窗正開著，保留目前 draft 並即時依新模式重算畫布尺寸（絕不清資料）
+  if (activeImg && document.getElementById('cropModal')?.classList.contains('open')) {
+    requestAnimationFrame(() => setupModalCanvasForImg(activeImg));
+  }
+};
+
+// 首次載入：讀取上次選擇，否則依螢幕寬度自動預選
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('isha_view_mode'); } catch (_) {}
+  const initMode = (saved === 'pc' || saved === 'mobile') ? saved : (window.innerWidth <= 768 ? 'mobile' : 'pc');
+  window.appSetViewMode(initMode, false);
+})();
 
 function setProgress(pct, text) {
   const card = document.getElementById('progressCard');
@@ -284,28 +492,38 @@ window.appSetForm = (m) => {
     profile: '目前模式：<b>🪪 學員基本資料表</b>（大頭照：中下橫排 4 格自動挑最佳 · 學員編號：左上角座號）<br>無論貼在左兩格或右兩格都會自動偵測裁切，全程於本機瀏覽器運算。'
   };
   document.getElementById('modeHint').innerHTML = hints[formMode];
+  updateMobCfgSummary();
 };
 window.appSetDpi = (d) => {
   outputDpi = d;
   document.getElementById('dpi300').classList.toggle('active', d === 300);
   document.getElementById('dpi600').classList.toggle('active', d === 600);
+  updateMobCfgSummary();
 };
 window.appSetPrefer = (p) => {
   preferSlot = p;
   document.getElementById('prefBest').classList.toggle('active', p === 'best');
   document.getElementById('prefLower').classList.toggle('active', p === 'lower');
   document.getElementById('prefUpper').classList.toggle('active', p === 'upper');
+  updateMobCfgSummary();
 };
 window.appToggleGuides = () => {
   const on = document.body.classList.toggle('show-guides');
   document.getElementById('guideBtn').classList.toggle('dark', on);
 };
 
+function setRunBtnsDisabled(disabled) {
+  const r1 = document.getElementById('runBtn');
+  const r2 = document.getElementById('mobRunBtn');
+  if (r1) r1.disabled = disabled;
+  if (r2) r2.disabled = disabled;
+}
+
 function handleFiles(fileListObj) {
   selectedFiles = Array.from(fileListObj || []);
   document.getElementById('fileList').innerHTML = selectedFiles
     .map(f => `<span class="file-pill">📄 ${escapeHtml(f.name)} (${(f.size / 1024 / 1024).toFixed(2)} MB)</span>`).join('');
-  document.getElementById('runBtn').disabled = selectedFiles.length === 0;
+  setRunBtnsDisabled(selectedFiles.length === 0);
 }
 fileInput.addEventListener('change', e => handleFiles(e.target.files));
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -504,54 +722,116 @@ function findMainTableBox(pageCanvas) {
     }
   }
 
-  // 抗歪斜寬帶投影（對 1°~3° 進紙傾斜依然能完整抓到最外側表格線，不會誤跳到內側分隔線！）
+  // 抗歪斜「連續框線（Line-Run）」投影：只計算真正的長水平／垂直表格實線，
+  // 徹底避免「社團法人中華民國工業安全衛生協會...學員基本資料表」等頂部密集大標題文字被誤判為表格頂線 ty1！
   const mx = Math.max(3, Math.round(sw * 0.01)), my = Math.max(3, Math.round(sh * 0.01));
-  const rowDark = new Float32Array(sh);
-  const colDark = new Float32Array(sw);
-  // 水平方向以 ±3px 帶狀掃描每列，垂直方向以 ±4px 帶狀掃描每行（抗進紙歪斜）
-  for (let y = my; y < sh - my; y++) {
-    let rcnt = 0;
-    const ya = Math.max(my, y - 3), yb = Math.min(sh - my - 1, y + 3);
+  const hScore = new Float32Array(sh);
+  const hMaxRun = new Int32Array(sh);
+  const vScore = new Float32Array(sw);
+  const minRunH = Math.max(20, Math.round(sw * 0.048));
+  const minRunV = Math.max(18, Math.round(sh * 0.030));
+
+  for (let y = my + 2; y < sh - my - 2; y++) {
+    let run = 0, gap = 0, tot = 0, mrun = 0;
+    const ya = y - 2, yb = y + 2;
     for (let x = mx; x < sw - mx; x++) {
       let hit = false;
       for (let yy = ya; yy <= yb; yy++) { if (smallGray[yy * sw + x] < 175) { hit = true; break; } }
-      if (hit) rcnt++;
+      if (hit) {
+        run++; gap = 0;
+      } else if (gap === 0 && run > 0) {
+        gap = 1;
+      } else {
+        if (run >= minRunH) { tot += run; if (run > mrun) mrun = run; }
+        run = 0; gap = 0;
+      }
     }
-    rowDark[y] = rcnt / (sw - 2 * mx);
+    if (run >= minRunH) { tot += run; if (run > mrun) mrun = run; }
+    hScore[y] = tot / Math.max(1, sw - 2 * mx);
+    hMaxRun[y] = mrun;
   }
-  for (let x = mx; x < sw - mx; x++) {
-    let ccnt = 0;
-    const xa = Math.max(mx, x - 4), xb = Math.min(sw - mx - 1, x + 4);
+
+  for (let x = mx + 4; x < sw - mx - 4; x++) {
+    let run = 0, gap = 0, tot = 0;
+    const xa = x - 4, xb = x + 4;
     for (let y = my; y < sh - my; y++) {
       let hit = false;
       for (let xx = xa; xx <= xb; xx++) { if (smallGray[y * sw + xx] < 175) { hit = true; break; } }
-      if (hit) ccnt++;
+      if (hit) {
+        run++; gap = 0;
+      } else if (gap === 0 && run > 0) {
+        gap = 1;
+      } else {
+        if (run >= minRunV) tot += run;
+        run = 0; gap = 0;
+      }
     }
-    colDark[x] = ccnt / (sh - 2 * my);
+    if (run >= minRunV) tot += run;
+    vScore[x] = tot / Math.max(1, sh - 2 * my);
   }
 
+  const yStart = Math.round(sh * 0.05), yEnd = Math.round(sh * 0.94);
+  const rawHLines = [];
   let ty1 = -1, ty2 = -1;
-  for (let y = Math.round(sh * 0.05); y < Math.round(sh * 0.94); y++) {
-    if (rowDark[y] >= 0.42) {
+  for (let y = yStart; y < yEnd; y++) {
+    if (hScore[y] >= 0.42 && hMaxRun[y] >= sw * 0.14) {
       if (ty1 < 0) ty1 = y;
       ty2 = y;
+      if (!rawHLines.length || y - rawHLines[rawHLines.length - 1].y > 5) {
+        rawHLines.push({ y, score: hScore[y] });
+      } else if (hScore[y] > rawHLines[rawHLines.length - 1].score) {
+        rawHLines[rawHLines.length - 1] = { y, score: hScore[y] };
+      }
     }
   }
+  // 補償 ±2px 帶狀掃描平頂，將 ty1 / ty2 對齊到實線峰值正中心
+  if (ty1 >= 0) {
+    let bestS = hScore[ty1];
+    for (let y = ty1; y <= Math.min(yEnd - 1, ty1 + 4); y++) if (hScore[y] > bestS) bestS = hScore[y];
+    let lo = ty1, hi = ty1;
+    for (let y = ty1; y <= Math.min(yEnd - 1, ty1 + 4); y++) { if (hScore[y] >= bestS - 0.01) { if (lo === ty1 && hScore[lo] < bestS - 0.01) lo = y; hi = y; } }
+    ty1 = Math.round((lo + hi) / 2);
+  }
+  if (ty2 >= 0) {
+    let bestS = hScore[ty2];
+    for (let y = Math.max(yStart, ty2 - 4); y <= ty2; y++) if (hScore[y] > bestS) bestS = hScore[y];
+    let lo = ty2, hi = ty2;
+    for (let y = Math.max(yStart, ty2 - 4); y <= ty2; y++) { if (hScore[y] >= bestS - 0.01) { if (lo === ty2 && hScore[lo] < bestS - 0.01) lo = y; hi = y; } }
+    ty2 = Math.round((lo + hi) / 2);
+  }
+
+  const xStart = Math.round(sw * 0.012), xEnd = Math.round(sw * 0.988);
   let tx1 = -1, tx2 = -1;
-  for (let x = Math.round(sw * 0.012); x < Math.round(sw * 0.988); x++) {
-    if (colDark[x] >= 0.36) {
+  for (let x = xStart; x < xEnd; x++) {
+    if (vScore[x] >= 0.34) {
       if (tx1 < 0) tx1 = x;
       tx2 = x;
     }
+  }
+  // 補償 ±4px 帶狀掃描平頂，將 tx1 / tx2 對齊到實線峰值正中心
+  if (tx1 >= 0) {
+    let bestS = vScore[tx1];
+    for (let x = tx1; x <= Math.min(xEnd - 1, tx1 + 8); x++) if (vScore[x] > bestS) bestS = vScore[x];
+    let lo = -1, hi = tx1;
+    for (let x = tx1; x <= Math.min(xEnd - 1, tx1 + 8); x++) { if (vScore[x] >= bestS - 0.01) { if (lo < 0) lo = x; hi = x; } }
+    if (lo >= 0) tx1 = Math.round((lo + hi) / 2);
+  }
+  if (tx2 >= 0) {
+    let bestS = vScore[tx2];
+    for (let x = Math.max(xStart, tx2 - 8); x <= tx2; x++) if (vScore[x] > bestS) bestS = vScore[x];
+    let lo = -1, hi = tx2;
+    for (let x = Math.max(xStart, tx2 - 8); x <= tx2; x++) { if (vScore[x] >= bestS - 0.01) { if (lo < 0) lo = x; hi = x; } }
+    if (lo >= 0) tx2 = Math.round((lo + hi) / 2);
   }
   // 合理性防呆：若 tx1 超過頁寬 15%（代表誤抓到照片右側的內分隔線而非外框），往左校正回正常 A4 表格外框
   if (tx1 > sw * 0.15 && tx2 > sw * 0.78) {
     tx1 = Math.max(Math.round(sw * 0.03), tx2 - Math.round(sw * 0.88));
   }
-  if (tx1 >= 0 && ty1 >= 0 && (tx2 - tx1) > sw * 0.55 && (ty2 - ty1) > sh * 0.42) {
+  if (tx1 >= 0 && ty1 >= 0 && (tx2 - tx1) > sw * 0.50 && (ty2 - ty1) > sh * 0.38) {
     return {
       x: Math.round(tx1 * stepX), y: Math.round(ty1 * stepY),
-      w: Math.round((tx2 - tx1) * stepX), h: Math.round((ty2 - ty1) * stepY)
+      w: Math.round((tx2 - tx1) * stepX), h: Math.round((ty2 - ty1) * stepY),
+      hLines: rawHLines.map(l => Math.round(l.y * stepY))
     };
   }
   return null;
@@ -1123,13 +1403,15 @@ async function recognizeStudentId(pageCanvas, tableBox, formType) {
   let x1, y1, x2, y2;
   if (formType === 'profile') {
     if (tableBox) {
-      x1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.05));
-      x2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 0.31));
-      y1 = Math.max(0, Math.round(tableBox.y - tableBox.w * 0.068));
-      y2 = Math.min(H, Math.round(tableBox.y + tableBox.w * 0.008));
+      // 座號框緊鄰主表格頂線（姓名列上緣 ty）正上方左側：精準略過「座號」兩字（0~6.8%）與上下黑框線
+      x1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.072));
+      x2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 0.285));
+      y1 = Math.max(0, Math.round(tableBox.y - tableBox.w * 0.054));
+      y2 = Math.min(H, Math.round(tableBox.y - tableBox.w * 0.002));
+      if (y2 - y1 < 14) { y1 = Math.max(0, tableBox.y - Math.round(tableBox.w * 0.06)); y2 = Math.min(H, tableBox.y + 4); }
     } else {
-      x1 = Math.round(W * 0.06); x2 = Math.round(W * 0.34);
-      y1 = Math.round(H * 0.06); y2 = Math.round(H * 0.14);
+      x1 = Math.round(W * 0.09); x2 = Math.round(W * 0.32);
+      y1 = Math.round(H * 0.07); y2 = Math.round(H * 0.13);
     }
   } else {
     if (tableBox) {
@@ -1503,10 +1785,30 @@ function scanProfileFaces(pageCanvas, tableBox) {
     stripX1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.055));
     stripX2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 1.005));
     stripY1 = Math.max(0, Math.round(tableBox.y + tableBox.w * 0.65));
-    stripY2 = Math.min(H, Math.round(tableBox.y + tableBox.w * 0.968));
+    stripY2 = Math.min(H, Math.round(tableBox.y + tableBox.w * 1.005));
+    // 實線格線自適應校準：尋找「相片浮貼欄」獨有的大空白間距（>= 0.16*tw，上方為提示字欄、下方為身分證頂線），
+    // 即使不同期別表單上方增減 1~2 列文字，也能自動對齊真實相片格線、絕不切掉下巴或抓到下方身分證！
+    const hl = Array.isArray(tableBox.hLines) ? tableBox.hLines : [];
+    if (hl.length >= 4) {
+      let bestTop = -1, bestBot = -1, bestGap = 0;
+      const minTopY = tableBox.y + tableBox.w * 0.62;
+      const maxTopY = tableBox.y + tableBox.w * 0.86;
+      const maxBotY = tableBox.y + tableBox.w * 1.08;
+      for (let i = 0; i < hl.length - 1; i++) {
+        const yA = hl[i], yB = hl[i + 1];
+        const gap = yB - yA;
+        if (yA >= minTopY && yA <= maxTopY && yB <= maxBotY && gap >= tableBox.w * 0.16 && gap <= tableBox.w * 0.32) {
+          if (gap > bestGap) { bestGap = gap; bestTop = yA; bestBot = yB; }
+        }
+      }
+      if (bestTop > 0 && bestBot > bestTop) {
+        stripY1 = Math.max(0, Math.round(bestTop - tableBox.w * 0.095));
+        stripY2 = Math.min(H, Math.round(bestBot + tableBox.w * 0.012));
+      }
+    }
   } else {
     stripX1 = Math.round(W * 0.08); stripX2 = Math.round(W * 0.96);
-    stripY1 = Math.round(H * 0.56); stripY2 = Math.round(H * 0.78);
+    stripY1 = Math.round(H * 0.56); stripY2 = Math.round(H * 0.80);
   }
   const stripW = Math.max(40, stripX2 - stripX1), stripH = Math.max(40, stripY2 - stripY1);
   const hits = [];
@@ -1521,7 +1823,12 @@ function scanProfileFaces(pageCanvas, tableBox) {
       const pagePts = sf.map(p => ({ x: p.x + sx1, y: p.y + stripY1 }));
       const mc = extractMetrics(pagePts);
       if (mc.faceW >= stripW * 0.04) {
-        hits.push({ slot, pagePts, slotBounds: { sx1, sy1: stripY1, sx2, sy2: stripY2 } });
+        // 若照片貼得略低接近相片格底線，動態微放寬 sy2 最多 0.03*tw（仍嚴格避開下方身分證），防止下巴脖子被框底硬切
+        let boundY2 = stripY2;
+        if (tableBox && (stripY2 - mc.chinY) < mc.faceH * 0.45 && mc.chinY < stripY2 - mc.faceH * 0.05) {
+          boundY2 = Math.min(H, Math.round(stripY2 + tableBox.w * 0.03));
+        }
+        hits.push({ slot, pagePts, slotBounds: { sx1, sy1: stripY1, sx2, sy2: boundY2 } });
       }
     }
   }
@@ -1629,6 +1936,9 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
   const ocr = await recognizeStudentId(pageCanvas, tableBox, actualForm);
   if (!ocr.studentId) warnings.push(`${actualForm === 'profile' ? '左上角座號' : '右下角編號'}無法辨識，暫以頁碼命名`);
 
+  // 裁切完成後的獨立成品覆檢（只量測標記，絕對不影響上方裁切結果與上下格選照）
+  const audit = auditCroppedPhotoJS(formattedCanvas);
+
   const outObj = {
     page: pageNum,
     formType: actualForm,
@@ -1637,6 +1947,11 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
     photoMethod,
     rollAngle: Math.round(rollAngle * 10) / 10,
     warnings,
+    audit,
+    warnLevel: 'none',
+    redReasons: [],
+    yellowReasons: [],
+    confirmed: false,
     photoUri: formattedCanvas.toDataURL('image/jpeg', 0.96),
     rawAdjUri: rawAdjCanvas.toDataURL('image/jpeg', 0.94),
     fullPageUri: fullPageCanvas.toDataURL('image/jpeg', 0.88),
@@ -1648,10 +1963,87 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
   return outObj;
 }
 
+function auditCroppedPhotoJS(formattedCanvas) {
+  const W = formattedCanvas.width, H = formattedCanvas.height;
+  const faces = detectFacesInCanvas(formattedCanvas);
+  let faceFound = false, faceHRatio = 0, centerOff = 0, chinYRatio = 0, resRoll = 0;
+  if (faces.length > 0) {
+    faceFound = true;
+    const m = extractMetrics(faces[0]);
+    faceHRatio = m.faceH / H;
+    centerOff = Math.abs(m.faceCenterX / W - 0.5);
+    chinYRatio = m.chinY / H;
+    resRoll = m.rollDeg;
+  }
+  const data = formattedCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const lumaAt = (x, y) => {
+    const i = (y * W + x) * 4;
+    return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  };
+  const bgSamples = [];
+  const by1 = Math.round(H * 0.04), by2 = Math.round(H * 0.25);
+  for (let y = by1; y < by2; y += 2) {
+    for (let x = Math.round(W * 0.03); x < Math.round(W * 0.14); x += 2) bgSamples.push(lumaAt(x, y));
+    for (let x = Math.round(W * 0.86); x < Math.round(W * 0.97); x += 2) bgSamples.push(lumaAt(x, y));
+  }
+  bgSamples.sort((a, b) => a - b);
+  const bgLuma = bgSamples.length ? Math.max(165, bgSamples[Math.floor(bgSamples.length * 0.85)]) : 220;
+  const darkT = Math.min(185, bgLuma - 36);
+  const topH = Math.max(3, Math.round(H * 0.028));
+  const hx1 = Math.round(W * 0.22), hx2 = Math.round(W * 0.78);
+  let td = 0, tt = 0;
+  for (let y = 0; y < topH; y++) {
+    for (let x = hx1; x < hx2; x++) {
+      if (lumaAt(x, y) < darkT) td++;
+      tt++;
+    }
+  }
+  const topDark = tt ? td / tt : 0;
+  return { faceFound, faceHRatio, centerOff, chinYRatio, resRoll, topDark };
+}
+
+function classifyItemWarnings(it) {
+  const red = [], yellow = [];
+  const a = it.audit || {};
+  const ws = it.warnings || [];
+  const addUniq = (arr, msg) => { if (msg && !arr.includes(msg)) arr.push(msg); };
+
+  if (String(it.photoMethod || '').includes('fallback')) addUniq(red, '未偵測到清晰人臉，請手動拉框');
+  if (a.faceFound === false && !String(it.photoMethod || '').includes('fallback')) addUniq(red, '成品重檢未偵測到人臉，請確認是否裁歪');
+  if ((a.topDark || 0) >= AUDIT_TOP_DARK_RED || ws.some(w => w.includes('頭頂'))) addUniq(red, '頭頂極貼近上緣（可能裁到頭髮）');
+  if ((a.faceFound && (a.chinYRatio >= AUDIT_CHIN_RED_HI || a.chinYRatio < AUDIT_CHIN_RED_LO)) || ws.some(w => w.includes('下巴'))) {
+    addUniq(red, '下巴位置接近或超出邊界，請確認完整性');
+  }
+  if (Math.abs(it.rollAngle || 0) > AUDIT_MAX_TILT_DEG || (a.faceFound && Math.abs(a.resRoll || 0) > AUDIT_MAX_RES_ROLL_DEG)) {
+    addUniq(red, '照片傾斜角度較大，請確認是否已擺正');
+  }
+  if (!it.studentId) addUniq(red, `${it.formType === 'profile' ? '左上角座號' : '右下角編號'}無法辨識，請人工確認檔名`);
+  for (const w of ws) {
+    if (w.includes('重複')) addUniq(red, w);
+  }
+
+  for (const w of ws) {
+    if (w.includes('單側較窄') || w.includes('表格外框')) addUniq(yellow, w);
+  }
+  if (a.faceFound && (a.faceHRatio < AUDIT_FACE_H_YEL_LO || a.faceHRatio > AUDIT_FACE_H_YEL_HI)) {
+    addUniq(yellow, a.faceHRatio < AUDIT_FACE_H_YEL_LO ? '人臉比例偏小，建議確認' : '人臉比例偏大，建議確認');
+  }
+  if (a.faceFound && a.centerOff >= AUDIT_CENTER_OFF_YEL) addUniq(yellow, '臉部水平略有偏移，建議確認');
+  if (a.faceFound && ((a.chinYRatio >= AUDIT_CHIN_YEL_HI && a.chinYRatio < AUDIT_CHIN_RED_HI) || (a.chinYRatio >= AUDIT_CHIN_RED_LO && a.chinYRatio < AUDIT_CHIN_YEL_LO))) {
+    addUniq(yellow, '下巴位置略偏高或偏低，建議確認');
+  }
+  if (it.studentId && (it.ocrConfidence || 0) < AUDIT_OCR_CONF_YEL) {
+    addUniq(yellow, `編號辨識信心偏低（${Math.round((it.ocrConfidence || 0) * 100)}%），建議核對`);
+  }
+
+  it.redReasons = red;
+  it.yellowReasons = yellow;
+  it.warnLevel = red.length ? 'red' : (yellow.length ? 'yellow' : 'none');
+}
+
 window.appRun = async () => {
   if (!selectedFiles.length) return;
-  const runBtn = document.getElementById('runBtn');
-  runBtn.disabled = true;
+  setRunBtnsDisabled(true);
   items = []; cardStates = []; selectedMask = []; rawImgCache = {}; fullPageImgCache = {}; renderedCanvases = {};
   document.getElementById('resultGrid').innerHTML = '';
 
@@ -1677,8 +2069,9 @@ window.appRun = async () => {
       if (pageJobs[i].type === 'pdf') {
         const page = await pageJobs[i].pdf.getPage(pageJobs[i].p);
         try {
-          // 高畫質 6.0x（432 DPI，對齊協會原網站 exportScale=6.0！）避免 1 吋照被低解析放大變糊
-          const hiVp = page.getViewport({ scale: 6.0 });
+          // 電腦／Android 維持原版 6.0x（432 DPI）；僅 iOS 自動套用安全倍數避免 WebKit 畫布超限
+          const hiScale = getPdfHiScale(page);
+          const hiVp = page.getViewport({ scale: hiScale });
           hiCanvas = makeCanvas(hiVp.width, hiVp.height);
           await page.render({ canvasContext: hiCanvas.getContext('2d'), viewport: hiVp }).promise;
           // 同步降採樣 0.5x（scale=3.0）供表格與五官快速偵測
@@ -1717,13 +2110,19 @@ window.appRun = async () => {
       }
       usedNames.add(stem);
       res.stem = stem;
+      classifyItemWarnings(res);
       const newIdx = items.length;
       items.push(res);
       cardStates.push({ ...res.initCrop, rot: 0, fullPage: false, dirty: false });
       selectedMask.push(true);
       appendResultCard(res, newIdx);
     }
-    setProgress(100, `全部 ${items.length} 頁處理完成！可快速檢視並於需要時點「✂ 拉框微調」。`);
+    if (sortMode === 'issue') reorderCardsDom();
+    updateStatsHeader();
+    const redCnt = items.filter(it => !it.confirmed && it.warnLevel === 'red').length;
+    const yelCnt = items.filter(it => !it.confirmed && it.warnLevel === 'yellow').length;
+    const issueMsg = (redCnt + yelCnt > 0) ? `（🔴 ${redCnt} 張待處理、🟡 ${yelCnt} 張建議看，已自動置頂）` : '（全部正常，無異常項目！）';
+    setProgress(100, `全部 ${items.length} 頁處理完成！${issueMsg}`);
   } catch (err) {
     console.error(err);
     setProgress(0, '❌ 處理過程發生錯誤：' + err.message);
@@ -1731,7 +2130,7 @@ window.appRun = async () => {
     for (const pdf of loadedPdfs) {
       try { if (typeof pdf.destroy === 'function') await pdf.destroy(); } catch (_) {}
     }
-    runBtn.disabled = false;
+    setRunBtnsDisabled(selectedFiles.length === 0);
   }
 };
 
@@ -1791,6 +2190,11 @@ function updateSelectionUI() {
     dlBtn.textContent = `⬇ 下載已勾選 (${cnt} 張 .zip)`;
     dlBtn.disabled = cnt === 0;
   }
+  const dockDl = document.getElementById('dockDlBtn');
+  if (dockDl) {
+    dockDl.textContent = `⬇ 下載 (${cnt})`;
+    dockDl.disabled = cnt === 0;
+  }
 }
 
 window.appToggleSel = (idx, checked) => { selectedMask[idx] = !!checked; updateSelectionUI(); };
@@ -1808,8 +2212,113 @@ window.appApplyFilter = () => {
   updateSelectionUI();
 };
 
+function getItemEffectiveState(it) {
+  if (!it) return 'ok';
+  if (it.confirmed) return 'confirmed';
+  if (it.warnLevel === 'red') return 'red';
+  if (it.warnLevel === 'yellow') return 'yellow';
+  return 'ok';
+}
+
+function getCardSortRank(it) {
+  const st = getItemEffectiveState(it);
+  if (st === 'red') return 0;
+  if (st === 'yellow') return 1;
+  if (st === 'confirmed') return 2;
+  return 3;
+}
+
+function getOrderedIndices() {
+  const idxs = items.map((_, i) => i);
+  if (sortMode === 'issue') {
+    idxs.sort((a, b) => {
+      const ra = getCardSortRank(items[a]), rb = getCardSortRank(items[b]);
+      if (ra !== rb) return ra - rb;
+      return (items[a].page || a) - (items[b].page || b);
+    });
+  } else {
+    idxs.sort((a, b) => (items[a].page || a) - (items[b].page || b));
+  }
+  return idxs;
+}
+
+function reorderCardsDom() {
+  const grid = document.getElementById('resultGrid');
+  if (!grid || !items.length) return;
+  const order = getOrderedIndices();
+  const frag = document.createDocumentFragment();
+  for (const idx of order) {
+    const el = grid.querySelector(`.card[data-idx="${idx}"]`);
+    if (el) frag.appendChild(el);
+  }
+  grid.appendChild(frag);
+}
+
+window.appToggleSortMode = () => {
+  sortMode = (sortMode === 'issue') ? 'page' : 'issue';
+  reorderCardsDom();
+  updateStatsHeader();
+};
+
+window.appToggleOnlyIssues = () => {
+  onlyIssuesMode = !onlyIssuesMode;
+  document.body.classList.toggle('only-issues', onlyIssuesMode);
+  updateStatsHeader();
+};
+
+function buildWarnAndActionsParts(it, idx) {
+  const st = getItemEffectiveState(it);
+  const allReasons = [...(it.redReasons || []), ...(it.yellowReasons || [])];
+  let stateTagHtml = '';
+  let warnHtml = '';
+  if (st === 'confirmed') {
+    stateTagHtml = '<span class="state-tag green">✓ 已確認</span>';
+    if (allReasons.length) {
+      warnHtml = `<div class="warn-box confirmed-note">✓ 已人工確認（原提示：${escapeHtml(allReasons.join('；'))}）</div>`;
+    }
+  } else if (st === 'red') {
+    stateTagHtml = '<span class="state-tag red">🔴 待處理</span>';
+    warnHtml = `<div class="warn-box">🔴 ${escapeHtml(allReasons.join('；'))}</div>`;
+  } else if (st === 'yellow') {
+    stateTagHtml = '<span class="state-tag yellow">🟡 建議看</span>';
+    warnHtml = `<div class="warn-box yellow">🟡 ${escapeHtml(allReasons.join('；'))}</div>`;
+  }
+  let confirmBtnHtml = '';
+  if (st === 'red' || st === 'yellow') {
+    confirmBtnHtml = `<button type="button" class="confirm-btn" onclick="window.appConfirmCard(${idx}, true)" title="目視沒問題，直接解除異常紅／黃框">✓ 沒問題</button>`;
+  } else if (st === 'confirmed') {
+    confirmBtnHtml = `<button type="button" class="confirm-btn undo" onclick="window.appConfirmCard(${idx}, false)" title="恢復原本異常標記">↺ 取消確認</button>`;
+  }
+  return { st, stateTagHtml, warnHtml, confirmBtnHtml };
+}
+
+function refreshCardVisual(idx) {
+  const it = items[idx];
+  const card = document.querySelector(`.card[data-idx="${idx}"]`);
+  if (!it || !card) return;
+  const { st, stateTagHtml, warnHtml, confirmBtnHtml } = buildWarnAndActionsParts(it, idx);
+  card.dataset.state = st;
+  card.classList.remove('warn-red', 'warn-yellow', 'confirmed');
+  if (st === 'red') card.classList.add('warn-red');
+  else if (st === 'yellow') card.classList.add('warn-yellow');
+  else if (st === 'confirmed') card.classList.add('confirmed');
+  const tagSlot = document.getElementById(`stateTag_${idx}`);
+  if (tagSlot) tagSlot.innerHTML = stateTagHtml;
+  const warnSlot = document.getElementById(`warnSlot_${idx}`);
+  if (warnSlot) warnSlot.innerHTML = warnHtml;
+  const confirmSlot = document.getElementById(`confirmSlot_${idx}`);
+  if (confirmSlot) confirmSlot.innerHTML = confirmBtnHtml;
+}
+
+window.appConfirmCard = (idx, bool) => {
+  if (!items[idx]) return;
+  items[idx].confirmed = !!bool;
+  refreshCardVisual(idx);
+  updateStatsHeader();
+};
+
 function buildCardHtml(it, idx) {
-  const warnHtml = it.warnings.length ? `<div class="warn-box">⚠ ${escapeHtml(it.warnings.join('；'))}</div>` : '';
+  const { st, stateTagHtml, warnHtml, confirmBtnHtml } = buildWarnAndActionsParts(it, idx);
   const confStr = it.studentId ? `${Math.round(it.ocrConfidence * 100)}%` : '未辨識';
   const rollStr = Math.abs(it.rollAngle) >= 0.35 ? ` · 擺正 ${it.rollAngle > 0 ? '+' : ''}${it.rollAngle}°` : '';
   const formZh = it.formType === 'profile' ? '基本資料表' : '電測';
@@ -1817,12 +2326,14 @@ function buildCardHtml(it, idx) {
   const prevSrc = renderedCanvases[idx] ? renderedCanvases[idx].toDataURL('image/jpeg', 0.94) : it.photoUri;
   const editedCls = cardStates[idx]?.dirty ? 'show' : '';
   const checkedAttr = selectedMask[idx] !== false ? 'checked' : '';
+  const stateCls = st === 'red' ? 'warn-red' : (st === 'yellow' ? 'warn-yellow' : (st === 'confirmed' ? 'confirmed' : ''));
   return `
-      <div class="card ${warnHtml ? 'warn' : ''} ${checkedAttr ? '' : 'excluded'}" data-idx="${idx}">
+      <div class="card ${stateCls} ${checkedAttr ? '' : 'excluded'}" data-idx="${idx}" data-state="${st}">
         <div class="card-head">
           <label class="sel-wrap" title="勾選則匯出至 ZIP，取消則略過">
             <input type="checkbox" id="selChk_${idx}" ${checkedAttr} onchange="window.appToggleSel(${idx}, this.checked)">
             <span class="pg-tag">第 ${it.page} 頁 · ${formZh}</span>
+            <span id="stateTag_${idx}">${stateTagHtml}</span>
           </label>
           <span>OCR：${confStr} · ${escapeHtml(it.photoMethod)}${rollStr}</span>
         </div>
@@ -1837,24 +2348,49 @@ function buildCardHtml(it, idx) {
           <div class="snip-label">${snipLabel}</div>
           <img src="${it.idUri}" alt="編號">
         </div>
-        ${warnHtml}
+        <div id="warnSlot_${idx}">${warnHtml}</div>
         <div class="name-row">
           <label>檔名：</label>
           <input type="text" class="fname-input" value="${escapeHtml(it.stem)}" data-idx="${idx}" oninput="window.appSyncName(${idx},this.value)">
           <span>.jpg</span>
         </div>
-        <button type="button" class="crop-btn" onclick="window.appOpenModal(${idx})">✂ 拉框微調左右／上下留白</button>
+        <div class="card-actions">
+          <button type="button" class="crop-btn" onclick="window.appOpenModal(${idx})">✂ 拉框微調</button>
+          <span id="confirmSlot_${idx}">${confirmBtnHtml}</span>
+        </div>
       </div>`;
 }
 
 function updateStatsHeader() {
   document.getElementById('resultHdr').classList.add('show');
   document.getElementById('filterBar').classList.add('show');
-  const warnCount = items.filter(it => it.warnings && it.warnings.length).length;
+  document.getElementById('mobileDock')?.classList.toggle('show', items.length > 0);
+  const redCnt = items.filter(it => getItemEffectiveState(it) === 'red').length;
+  const yelCnt = items.filter(it => getItemEffectiveState(it) === 'yellow').length;
+  const confCnt = items.filter(it => getItemEffectiveState(it) === 'confirmed').length;
+  const pendingIssues = redCnt + yelCnt;
+
   document.getElementById('statTotal').textContent = `總計 ${items.length} 頁`;
-  const sw = document.getElementById('statWarn');
-  sw.textContent = `需留意 ${warnCount} 頁`;
-  sw.classList.toggle('warn', warnCount > 0);
+  document.getElementById('statRed').textContent = `🔴 待處理 ${redCnt}`;
+  document.getElementById('statYellow').textContent = `🟡 建議看 ${yelCnt}`;
+  document.getElementById('statConfirmed').textContent = `🟢 已確認 ${confCnt}`;
+
+  const issueBtn = document.getElementById('onlyIssuesBtn');
+  if (issueBtn) {
+    issueBtn.textContent = onlyIssuesMode ? `顯示全部 (${items.length})` : `⚠️ 只看異常 (${pendingIssues})`;
+    issueBtn.classList.toggle('dark', onlyIssuesMode);
+  }
+  const dockIssue = document.getElementById('dockIssueBtn');
+  if (dockIssue) {
+    dockIssue.textContent = onlyIssuesMode ? `顯示全部` : `⚠️ 異常 (${pendingIssues})`;
+    dockIssue.classList.toggle('active-issue', onlyIssuesMode);
+  }
+  const sortLabel = sortMode === 'issue' ? '🔀 異常優先' : '🔀 依頁碼';
+  const sortBtn = document.getElementById('sortBtn');
+  if (sortBtn) sortBtn.textContent = sortLabel;
+  const dockSort = document.getElementById('dockSortBtn');
+  if (dockSort) dockSort.textContent = sortLabel;
+
   updateSelectionUI();
 }
 
@@ -1864,7 +2400,8 @@ function appendResultCard(it, idx) {
 }
 
 function renderResults() {
-  document.getElementById('resultGrid').innerHTML = items.map((it, idx) => buildCardHtml(it, idx)).join('');
+  const order = getOrderedIndices();
+  document.getElementById('resultGrid').innerHTML = order.map(idx => buildCardHtml(items[idx], idx)).join('');
   updateStatsHeader();
 }
 
@@ -1881,12 +2418,24 @@ function loadImgCached(cache, idx, uri) {
 
 function setupModalCanvasForImg(img) {
   activeImg = img;
-  const sc = Math.min(480 / activeImg.naturalWidth, 540 / activeImg.naturalHeight);
-  dispW = Math.round(activeImg.naturalWidth * sc);
-  dispH = Math.round(activeImg.naturalHeight * sc);
+  let maxW = 480, maxH = 540;
+  if (viewMode === 'mobile') {
+    const stage = document.querySelector('.canvas-stage');
+    if (stage && stage.clientWidth > 80 && stage.clientHeight > 80) {
+      maxW = Math.max(200, stage.clientWidth - 14);
+      maxH = Math.max(200, stage.clientHeight - 14);
+    } else {
+      maxW = Math.min(420, window.innerWidth - 36);
+      maxH = Math.max(220, Math.round(window.innerHeight * 0.45));
+    }
+  }
+  const sc = Math.min(maxW / activeImg.naturalWidth, maxH / activeImg.naturalHeight);
+  dispW = Math.max(60, Math.round(activeImg.naturalWidth * sc));
+  dispH = Math.max(60, Math.round(activeImg.naturalHeight * sc));
   cropCanvas.width = dispW; cropCanvas.height = dispH;
   const btn = document.getElementById('fullPageToggleBtn');
   if (btn) btn.textContent = isFullPageMode ? '🔍 切回大頭照特寫區' : '📄 切換整頁原圖重框';
+  syncZoomSlider();
   drawModal();
 }
 
@@ -1902,20 +2451,47 @@ function updateModalAutoRotHint() {
   }
 }
 
+function syncZoomSlider() {
+  const sl = document.getElementById('modalZoomSlider');
+  const valEl = document.getElementById('modalZoomVal');
+  if (!sl || !valEl || !draft || !modalBaseW) return;
+  const pct = Math.round((modalBaseW / Math.max(0.02, draft.w)) * 100);
+  const clamped = Math.max(55, Math.min(200, pct));
+  sl.value = clamped;
+  valEl.textContent = `${clamped}%`;
+}
+
+function getPendingIssueIndices() {
+  return getOrderedIndices().filter(i => {
+    const st = getItemEffectiveState(items[i]);
+    return st === 'red' || st === 'yellow';
+  });
+}
+
+function updateNextIssueBtn() {
+  const btn = document.getElementById('nextIssueBtn');
+  if (!btn) return;
+  const list = getPendingIssueIndices().filter(i => i !== activeIdx);
+  btn.disabled = list.length === 0;
+  btn.textContent = list.length ? `下一張異常 (${list.length}) ▶` : '已無其他異常';
+}
+
 window.appOpenModal = async (idx) => {
   activeIdx = idx;
   const st = cardStates[idx];
   isFullPageMode = !!st.fullPage;
   draft = { x: st.x, y: st.y, w: st.w, h: st.h, rot: st.rot };
-  document.getElementById('modalTitle').textContent = `✂ 手動拉框微調 — 第 ${idx + 1} 頁（${items[idx].stem}.jpg）`;
+  modalBaseW = isFullPageMode ? 0.16 : Math.max(0.05, items[idx].initCrop.w);
+  document.getElementById('modalTitle').textContent = `✂ 第 ${items[idx].page} 頁（${items[idx].stem}.jpg）`;
   updateModalAutoRotHint();
+  updateNextIssueBtn();
   document.getElementById('modalRotSlider').value = draft.rot;
   document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
   const img = isFullPageMode
     ? await loadImgCached(fullPageImgCache, idx, items[idx].fullPageUri)
     : await loadImgCached(rawImgCache, idx, items[idx].rawAdjUri);
   document.getElementById('cropModal').classList.add('open');
-  setupModalCanvasForImg(img);
+  requestAnimationFrame(() => setupModalCanvasForImg(img));
 };
 
 window.appToggleFullPage = async () => {
@@ -1929,30 +2505,60 @@ window.appToggleFullPage = async () => {
     const boxW = 0.16;
     const boxH = boxW * (img.naturalWidth / img.naturalHeight) / TARGET_RATIO;
     draft = { x: isProf ? 0.52 : 0.06, y: isProf ? 0.56 : 0.44, w: boxW, h: Math.min(0.45, boxH), rot: 0 };
+    modalBaseW = boxW;
     document.getElementById('modalRotSlider').value = 0;
     document.getElementById('modalRotVal').textContent = '0°';
     setupModalCanvasForImg(img);
   } else {
     const img = await loadImgCached(rawImgCache, activeIdx, items[activeIdx].rawAdjUri);
     draft = { ...items[activeIdx].initCrop, rot: 0 };
+    modalBaseW = Math.max(0.05, items[activeIdx].initCrop.w);
     document.getElementById('modalRotSlider').value = 0;
     document.getElementById('modalRotVal').textContent = '0°';
     setupModalCanvasForImg(img);
   }
 };
 
-window.appCloseModal = () => { document.getElementById('cropModal').classList.remove('open'); dragMode = null; };
+window.appCloseModal = () => {
+  document.getElementById('cropModal').classList.remove('open');
+  dragMode = null;
+  activePointerId = null;
+};
+
 window.appResetModal = async () => {
   if (activeIdx < 0) return;
   isFullPageMode = false;
   updateModalAutoRotHint();
   draft = { ...items[activeIdx].initCrop, rot: 0 };
+  modalBaseW = Math.max(0.05, items[activeIdx].initCrop.w);
   document.getElementById('modalRotSlider').value = 0;
   document.getElementById('modalRotVal').textContent = '0°';
   const img = await loadImgCached(rawImgCache, activeIdx, items[activeIdx].rawAdjUri);
   setupModalCanvasForImg(img);
 };
-window.appModalRot = (v) => { if (!draft) return; draft.rot = parseFloat(v); document.getElementById('modalRotVal').textContent = `${draft.rot}°`; drawModal(); };
+
+window.appModalRot = (v) => {
+  if (!draft) return;
+  draft.rot = parseFloat(v);
+  document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
+  drawModal();
+};
+
+window.appModalZoom = (v) => {
+  if (!draft || !modalBaseW) return;
+  const pct = Math.max(55, Math.min(200, parseFloat(v) || 100));
+  document.getElementById('modalZoomVal').textContent = `${Math.round(pct)}%`;
+  const targetW = modalBaseW / (pct / 100);
+  const f = targetW / Math.max(0.02, draft.w);
+  const cx = draft.x + draft.w / 2, cy = draft.y + draft.h / 2;
+  let nw = draft.w * f, nh = draft.h * f;
+  if (nw > 1 || nh > 1) { const k = Math.min(1 / nw, 1 / nh); nw *= k; nh *= k; }
+  const minFrac = isFullPageMode ? 0.05 : 0.12;
+  if (nw < minFrac || nh < minFrac) return;
+  draft.w = nw; draft.h = nh; draft.x = cx - nw / 2; draft.y = cy - nh / 2;
+  clampDraft(); drawModal();
+};
+
 function clampDraft() {
   const minFrac = isFullPageMode ? 0.05 : 0.12;
   const lock = document.getElementById('lockRatioChk')?.checked && dispW > 0 && dispH > 0;
@@ -1971,16 +2577,17 @@ function clampDraft() {
   draft.x = Math.max(0, Math.min(1 - draft.w, draft.x));
   draft.y = Math.max(0, Math.min(1 - draft.h, draft.y));
 }
+
 window.appNudge = (dx, dy) => { if (!draft) return; draft.x += dx / dispW; draft.y += dy / dispH; clampDraft(); drawModal(); };
 window.appScale = (f) => {
   if (!draft) return;
   const cx = draft.x + draft.w / 2, cy = draft.y + draft.h / 2;
   let nw = draft.w * f, nh = draft.h * f;
   if (nw > 1 || nh > 1) { const k = Math.min(1 / nw, 1 / nh); nw *= k; nh *= k; }
-  const minFrac = isFullPageMode ? 0.05 : 0.15;
+  const minFrac = isFullPageMode ? 0.05 : 0.12;
   if (nw < minFrac || nh < minFrac) return;
   draft.w = nw; draft.h = nh; draft.x = cx - nw / 2; draft.y = cy - nh / 2;
-  clampDraft(); drawModal();
+  clampDraft(); syncZoomSlider(); drawModal();
 };
 
 function renderRotatedRaw(img, rotDeg) {
@@ -1990,14 +2597,18 @@ function renderRotatedRaw(img, rotDeg) {
   tctx.drawImage(img, -w / 2, -h / 2, w, h); tctx.restore();
   return tmp;
 }
+
 function getHandles(bx, by, bw, bh) {
+  const big = viewMode === 'mobile';
+  const cr = big ? 9 : 6, hr = big ? 16 : 12, th = big ? 7 : 5, vr = big ? 22 : 16;
   return [
-    { id:'nw', x:bx, y:by, rx:6, ry:6 }, { id:'ne', x:bx+bw, y:by, rx:6, ry:6 },
-    { id:'sw', x:bx, y:by+bh, rx:6, ry:6 }, { id:'se', x:bx+bw, y:by+bh, rx:6, ry:6 },
-    { id:'n', x:bx+bw/2, y:by, rx:12, ry:5 }, { id:'s', x:bx+bw/2, y:by+bh, rx:12, ry:5 },
-    { id:'w', x:bx, y:by+bh/2, rx:6, ry:16 }, { id:'e', x:bx+bw, y:by+bh/2, rx:6, ry:16 },
+    { id:'nw', x:bx, y:by, rx:cr, ry:cr }, { id:'ne', x:bx+bw, y:by, rx:cr, ry:cr },
+    { id:'sw', x:bx, y:by+bh, rx:cr, ry:cr }, { id:'se', x:bx+bw, y:by+bh, rx:cr, ry:cr },
+    { id:'n', x:bx+bw/2, y:by, rx:hr, ry:th }, { id:'s', x:bx+bw/2, y:by+bh, rx:hr, ry:th },
+    { id:'w', x:bx, y:by+bh/2, rx:cr, ry:vr }, { id:'e', x:bx+bw, y:by+bh/2, rx:cr, ry:vr },
   ];
 }
+
 function drawModal() {
   if (!activeImg || !draft) return;
   const src = draft.rot !== 0 ? renderRotatedRaw(activeImg, draft.rot) : activeImg;
@@ -2022,33 +2633,51 @@ function drawModal() {
   liveCtx.fillStyle = '#FFFFFF'; liveCtx.fillRect(0, 0, TARGET_W, TARGET_H);
   liveCtx.imageSmoothingEnabled = true; liveCtx.imageSmoothingQuality = 'high';
   liveCtx.drawImage(src, draft.x * nw, draft.y * nh, draft.w * nw, draft.h * nh, 0, 0, TARGET_W, TARGET_H);
+  if (miniPreviewCtx) {
+    miniPreviewCtx.clearRect(0, 0, TARGET_W, TARGET_H);
+    miniPreviewCtx.drawImage(liveCanvas, 0, 0);
+  }
 }
+
 function getPt(e) {
   const r = cropCanvas.getBoundingClientRect();
-  const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
-  return { x: (cx - r.left) * (dispW / r.width), y: (cy - r.top) * (dispH / r.height) };
+  return { x: (e.clientX - r.left) * (dispW / Math.max(1, r.width)), y: (e.clientY - r.top) * (dispH / Math.max(1, r.height)) };
 }
-function hitTest(pt) {
+
+function hitTest(pt, isTouch) {
   const bx = draft.x * dispW, by = draft.y * dispH, bw = draft.w * dispW, bh = draft.h * dispH;
-  for (const h of getHandles(bx, by, bw, bh)) if (Math.abs(pt.x - h.x) <= h.rx + 6 && Math.abs(pt.y - h.y) <= h.ry + 6) return h.id;
+  const pad = (isTouch || viewMode === 'mobile') ? 22 : 8;
+  for (const h of getHandles(bx, by, bw, bh)) {
+    if (Math.abs(pt.x - h.x) <= h.rx + pad && Math.abs(pt.y - h.y) <= h.ry + pad) return h.id;
+  }
   if (pt.x >= bx && pt.x <= bx + bw && pt.y >= by && pt.y <= by + bh) return 'move';
   return null;
 }
-function startDrag(e) {
+
+cropCanvas.addEventListener('pointerdown', (e) => {
   if (!draft) return;
-  const pt = getPt(e), hit = hitTest(pt); if (!hit) return;
-  e.preventDefault(); dragMode = hit;
+  const pt = getPt(e);
+  const hit = hitTest(pt, e.pointerType === 'touch');
+  if (!hit) return;
+  e.preventDefault();
+  dragMode = hit;
+  activePointerId = e.pointerId;
+  try { cropCanvas.setPointerCapture(e.pointerId); } catch (_) {}
   dragStart = { pt, bx: draft.x * dispW, by: draft.y * dispH, bw: draft.w * dispW, bh: draft.h * dispH };
-}
-function moveDrag(e) {
+});
+
+cropCanvas.addEventListener('pointermove', (e) => {
   if (!draft) return;
   const pt = getPt(e);
   if (!dragMode) {
-    const hit = hitTest(pt);
-    const cur = { move:'move', n:'ns-resize', s:'ns-resize', w:'ew-resize', e:'ew-resize', nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize' };
-    cropCanvas.style.cursor = cur[hit] || 'default';
+    if (e.pointerType !== 'touch') {
+      const hit = hitTest(pt, false);
+      const cur = { move:'move', n:'ns-resize', s:'ns-resize', w:'ew-resize', e:'ew-resize', nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize' };
+      cropCanvas.style.cursor = cur[hit] || 'default';
+    }
     return;
   }
+  if (activePointerId !== null && e.pointerId !== activePointerId) return;
   e.preventDefault();
   const dx = pt.x - dragStart.pt.x, dy = pt.y - dragStart.pt.y, lock = document.getElementById('lockRatioChk').checked;
   let { bx, by, bw, bh } = dragStart; const minPx = isFullPageMode ? 22 : 40;
@@ -2086,25 +2715,100 @@ function moveDrag(e) {
     bx = x1; by = y1; bw = nw; bh = nh;
   }
   draft.x = bx / dispW; draft.y = by / dispH; draft.w = bw / dispW; draft.h = bh / dispH;
-  clampDraft(); drawModal();
-}
-cropCanvas.addEventListener('mousedown', startDrag);
-window.addEventListener('mousemove', moveDrag);
-window.addEventListener('mouseup', () => dragMode = null);
-cropCanvas.addEventListener('touchstart', startDrag, { passive: false });
-window.addEventListener('touchmove', moveDrag, { passive: false });
-window.addEventListener('touchend', () => dragMode = null);
+  clampDraft(); syncZoomSlider(); drawModal();
+});
 
-window.appApplyModal = () => {
+const endPointerDrag = (e) => {
+  if (activePointerId !== null && e.pointerId === activePointerId) {
+    try { cropCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  dragMode = null;
+  activePointerId = null;
+};
+cropCanvas.addEventListener('pointerup', endPointerDrag);
+cropCanvas.addEventListener('pointercancel', endPointerDrag);
+
+// 電腦版：畫布滾輪縮放裁切框
+cropCanvas.addEventListener('wheel', (e) => {
+  if (!draft) return;
+  e.preventDefault();
+  window.appScale(e.deltaY < 0 ? 0.95 : 1.05);
+}, { passive: false });
+
+// 按住可連發微移按鈕（手機與電腦皆適用）
+let holdDelayTimer = null, holdStepTimer = null;
+function stopNudgeHold() {
+  if (holdDelayTimer) { clearTimeout(holdDelayTimer); holdDelayTimer = null; }
+  if (holdStepTimer) { clearInterval(holdStepTimer); holdStepTimer = null; }
+}
+document.querySelectorAll('.nudge-hold').forEach(btn => {
+  const dx = parseFloat(btn.dataset.dx || '0');
+  const dy = parseFloat(btn.dataset.dy || '0');
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    stopNudgeHold();
+    window.appNudge(dx, dy);
+    holdDelayTimer = setTimeout(() => {
+      holdStepTimer = setInterval(() => window.appNudge(dx, dy), 65);
+    }, 280);
+  });
+  btn.addEventListener('pointerup', stopNudgeHold);
+  btn.addEventListener('pointercancel', stopNudgeHold);
+  btn.addEventListener('pointerleave', stopNudgeHold);
+});
+
+function commitModalDraft() {
   if (activeIdx < 0 || !draft) return;
   cardStates[activeIdx] = { ...draft, fullPage: isFullPageMode, dirty: true };
   const c = makeCanvas(TARGET_W, TARGET_H);
   c.getContext('2d').drawImage(liveCanvas, 0, 0);
   renderedCanvases[activeIdx] = c;
-  document.getElementById(`prevImg_${activeIdx}`).src = c.toDataURL('image/jpeg', 0.94);
-  document.getElementById(`editedBadge_${activeIdx}`).classList.add('show');
+  const prevEl = document.getElementById(`prevImg_${activeIdx}`);
+  if (prevEl) prevEl.src = c.toDataURL('image/jpeg', 0.94);
+  document.getElementById(`editedBadge_${activeIdx}`)?.classList.add('show');
+  items[activeIdx].confirmed = true;
+  refreshCardVisual(activeIdx);
+  updateStatsHeader();
+}
+
+window.appApplyModal = () => {
+  commitModalDraft();
   window.appCloseModal();
 };
+
+window.appNextIssue = (dir = 1) => {
+  const list = getPendingIssueIndices();
+  if (!list.length) return;
+  const pos = list.indexOf(activeIdx);
+  let target;
+  if (pos >= 0) {
+    if (list.length <= 1) return;
+    target = list[(pos + (dir >= 0 ? 1 : -1) + list.length) % list.length];
+  } else {
+    target = dir >= 0 ? list[0] : list[list.length - 1];
+  }
+  if (target !== undefined && target !== activeIdx) {
+    window.appOpenModal(target);
+  }
+};
+
+// 電腦版：微調視窗鍵盤快捷鍵
+window.addEventListener('keydown', (e) => {
+  if (!document.getElementById('cropModal')?.classList.contains('open')) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  const step = e.shiftKey ? 10 : 2;
+  if (e.key === 'Escape') { e.preventDefault(); window.appCloseModal(); }
+  else if (e.key === 'Enter') { e.preventDefault(); window.appApplyModal(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); window.appNudge(-step, 0); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); window.appNudge(step, 0); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); window.appNudge(0, -step); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); window.appNudge(0, step); }
+  else if (e.key === '+' || e.key === '=') { e.preventDefault(); window.appScale(0.95); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); window.appScale(1.05); }
+  else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); window.appNextIssue(1); }
+  else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.appNextIssue(-1); }
+});
 
 function base64ToUint8(dataUri) {
   const bin = atob(dataUri.split(',')[1]), bytes = new Uint8Array(bin.length);
