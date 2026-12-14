@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a4d3e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="大頭照擷取">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>電腦測驗大頭照自動擷取系統（純前端網頁版）</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -22,6 +30,10 @@ button,input{font:inherit}
 .view-switch{display:inline-flex;background:#E6EFEA;border:1px solid var(--primary);border-radius:9px;padding:3px;gap:3px}
 .view-switch button{border:none;background:transparent;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:800;color:var(--primary);cursor:pointer;white-space:nowrap}
 .view-switch button.active{background:var(--primary);color:#fff}
+.pwa-install-btn{display:none;align-items:center;gap:5px;border:1px solid var(--primary);background:#E5F4EF;color:var(--primary);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.pwa-install-btn.show{display:inline-flex}
+.share-banner{display:none;background:#E5F4EF;border:1.5px solid var(--primary);color:#0F513E;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13px;font-weight:700;line-height:1.55;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.share-banner.show{display:flex}
 .mob-cfg-btn{display:none}
 .mob-cfg-summary{display:none;font-size:12px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;justify-content:space-between;align-items:center;gap:8px}
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -223,6 +235,7 @@ body.view-mobile .modal-ftr .pc-cancel-btn{display:none}
       <button type="button" id="viewPcBtn" class="active" onclick="window.appSetViewMode('pc')">💻 電腦版</button>
       <button type="button" id="viewMobBtn" onclick="window.appSetViewMode('mobile')">📱 手機版</button>
     </div>
+    <button type="button" id="pwaInstallBtn" class="pwa-install-btn" onclick="window.appInstallPwa()" title="安裝到手機桌面，即可從 LINE 分享 PDF 直接開啟">📲 安裝成 App</button>
   </div>
   <div class="mob-cfg-summary">
     <span id="mobCfgText">設定：電測 · 自動挑最佳 · 600 DPI</span>
@@ -249,6 +262,7 @@ body.view-mobile .modal-ftr .pc-cancel-btn{display:none}
 </div>
 
 <div class="wrap">
+  <div id="shareBanner" class="share-banner"></div>
   <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
     <h2>📁 拖曳或點擊上傳掃描 PDF / 圖片</h2>
     <p id="modeHint">
@@ -407,7 +421,7 @@ let selectedFiles = [], outputDpi = 600, preferSlot = 'best', formMode = 'exam',
 let viewMode = 'pc', sortMode = 'issue', onlyIssuesMode = false;
 let faceLandmarker = null, ocrWorker = null;
 let items = [], cardStates = [], selectedMask = [], rawImgCache = {}, fullPageImgCache = {}, renderedCanvases = {};
-let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, dragMode = null, dragStart = null, activePointerId = null, dispW = 0, dispH = 0, modalBaseW = 0.5;
+let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, modalCustomZoomUri = null, modalFullDraftBackup = null, dragMode = null, dragStart = null, activePointerId = null, dispW = 0, dispH = 0, modalBaseW = 0.5;
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
@@ -1403,12 +1417,12 @@ async function recognizeStudentId(pageCanvas, tableBox, formType) {
   let x1, y1, x2, y2;
   if (formType === 'profile') {
     if (tableBox) {
-      // 座號框緊鄰主表格頂線（姓名列上緣 ty）正上方左側：精準略過「座號」兩字（0~6.8%）與上下黑框線
+      // 座號框緊鄰主表格頂線（姓名列上緣 ty）正上方左側：略過「座號」兩字（0~6.8%），稍後再自動切除格線與上方殘字
       x1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.072));
       x2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 0.285));
-      y1 = Math.max(0, Math.round(tableBox.y - tableBox.w * 0.054));
+      y1 = Math.max(0, Math.round(tableBox.y - tableBox.w * 0.048));
       y2 = Math.min(H, Math.round(tableBox.y - tableBox.w * 0.002));
-      if (y2 - y1 < 14) { y1 = Math.max(0, tableBox.y - Math.round(tableBox.w * 0.06)); y2 = Math.min(H, tableBox.y + 4); }
+      if (y2 - y1 < 14) { y1 = Math.max(0, tableBox.y - Math.round(tableBox.w * 0.055)); y2 = Math.min(H, tableBox.y + 4); }
     } else {
       x1 = Math.round(W * 0.09); x2 = Math.round(W * 0.32);
       y1 = Math.round(H * 0.07); y2 = Math.round(H * 0.13);
@@ -1426,10 +1440,84 @@ async function recognizeStudentId(pageCanvas, tableBox, formType) {
       y1 = Math.round(H * 0.86); y2 = H;
     }
   }
-  const rw = Math.max(10, x2 - x1), rh = Math.max(10, y2 - y1);
-  const snip = makeCanvas(rw, rh);
+  let rw = Math.max(10, x2 - x1), rh = Math.max(10, y2 - y1);
+  let snip = makeCanvas(rw, rh);
   snip.getContext('2d').drawImage(pageCanvas, x1, y1, rw, rh, 0, 0, rw, rh);
-  const cleanSnip = cloneNoRedInk(snip);
+  let cleanSnip = cloneNoRedInk(snip);
+
+  // 學員基本資料表「座號格」專屬淨化：自動偵測並切除座號格上／下水平黑框線（及上框線上方的班別副標題殘字）與左／右垂直黑框線，
+  // 確保送進 Tesseract PSM=7 單行辨識的畫面 100% 只剩純白背景與清晰的座號數字！
+  if (formType === 'profile' && rw >= 20 && rh >= 14) {
+    const pData = cleanSnip.getContext('2d').getImageData(0, 0, rw, rh).data;
+    const pGray = new Uint8Array(rw * rh);
+    const pHist = new Int32Array(256);
+    for (let i = 0, p = 0; i < pData.length; i += 4, p++) {
+      const g = Math.round(0.299 * pData[i] + 0.587 * pData[i + 1] + 0.114 * pData[i + 2]);
+      pGray[p] = g; pHist[g]++;
+    }
+    let pTot = rw * rh, pSumAll = 0;
+    for (let t = 0; t < 256; t++) pSumAll += t * pHist[t];
+    let pSumB = 0, pWB = 0, pMaxV = -1, pOtsu = 175;
+    for (let t = 40; t < 225; t++) {
+      pWB += pHist[t]; if (!pWB) continue;
+      const pWF = pTot - pWB; if (!pWF) break;
+      pSumB += t * pHist[t];
+      const mB = pSumB / pWB, mF = (pSumAll - pSumB) / pWF;
+      const v = pWB * pWF * (mB - mF) * (mB - mF);
+      if (v > pMaxV) { pMaxV = v; pOtsu = t; }
+    }
+    const lineT = Math.max(125, Math.min(208, pOtsu + 8));
+
+    // 以 ±1px 帶狀掃描水平線（容忍極微小殘餘傾斜）：上半部（0~58%）若出現連續貫穿橫線，連同上方殘字一併切除
+    let topCut = 0, botCut = rh;
+    const topLimY = Math.round(rh * 0.58);
+    for (let y = 0; y < topLimY; y++) {
+      let hitC = 0;
+      const ya = Math.max(0, y - 1), yb = Math.min(rh - 1, y + 1);
+      for (let x = 0; x < rw; x++) {
+        let dark = false;
+        for (let yy = ya; yy <= yb; yy++) { if (pGray[yy * rw + x] < lineT) { dark = true; break; } }
+        if (dark) hitC++;
+      }
+      if (hitC / rw >= 0.42) topCut = y + Math.max(3, Math.round(rh * 0.04));
+    }
+    const botLimY = Math.round(rh * 0.76);
+    for (let y = rh - 1; y >= botLimY; y--) {
+      let hitC = 0;
+      const ya = Math.max(0, y - 1), yb = Math.min(rh - 1, y + 1);
+      for (let x = 0; x < rw; x++) {
+        let dark = false;
+        for (let yy = ya; yy <= yb; yy++) { if (pGray[yy * rw + x] < lineT) { dark = true; break; } }
+        if (dark) hitC++;
+      }
+      if (hitC / rw >= 0.42) botCut = y - 2;
+    }
+    if (botCut - topCut < Math.max(10, Math.round(rh * 0.25))) { topCut = 0; botCut = rh; }
+
+    // 掃描最左／最右（22% 區間內）的垂直框線並切除
+    let leftCut = 0, rightCut = rw;
+    const effH = Math.max(1, botCut - topCut);
+    for (let x = 0; x < Math.round(rw * 0.22); x++) {
+      let hitC = 0;
+      for (let y = topCut; y < botCut; y++) { if (pGray[y * rw + x] < lineT) hitC++; }
+      if (hitC / effH >= 0.48) leftCut = x + 3;
+    }
+    for (let x = rw - 1; x >= Math.round(rw * 0.78); x--) {
+      let hitC = 0;
+      for (let y = topCut; y < botCut; y++) { if (pGray[y * rw + x] < lineT) hitC++; }
+      if (hitC / effH >= 0.48) rightCut = x - 2;
+    }
+    if (rightCut - leftCut < Math.max(12, Math.round(rw * 0.30))) { leftCut = 0; rightCut = rw; }
+
+    if (topCut > 0 || botCut < rh || leftCut > 0 || rightCut < rw) {
+      const nw = Math.max(10, rightCut - leftCut), nh = Math.max(10, botCut - topCut);
+      const s2 = makeCanvas(nw, nh);
+      s2.getContext('2d').drawImage(snip, leftCut, topCut, nw, nh, 0, 0, nw, nh);
+      const c2 = makeCanvas(nw, nh);
+      c2.getContext('2d').drawImage(cleanSnip, leftCut, topCut, nw, nh, 0, 0, nw, nh);
+      snip = s2; cleanSnip = c2; rw = nw; rh = nh;
+    }
+  }
 
   // 1. 計算 Otsu 自適應二值化門檻，並緊密框選實際印刷數字的墨水區塊（排除雜邊與多餘白紙，大幅提升 005/003 等字元準確率）
   const sData = cleanSnip.getContext('2d').getImageData(0, 0, rw, rh).data;
@@ -1452,9 +1540,9 @@ async function recognizeStudentId(pageCanvas, tableBox, formType) {
   }
   const binThresh = Math.max(115, Math.min(200, otsuT));
 
-  // 找出內部數字墨水包圍盒（略過貼邊 3px 避免誤抓格線）
+  // 找出內部數字墨水包圍盒（略過貼邊避免誤抓殘餘格線）
   let minX = rw, minY = rh, maxX = -1, maxY = -1;
-  const padEdge = Math.max(3, Math.round(Math.min(rw, rh) * 0.04));
+  const padEdge = formType === 'profile' ? 2 : Math.max(3, Math.round(Math.min(rw, rh) * 0.04));
   for (let y = padEdge; y < rh - padEdge; y++) {
     for (let x = padEdge; x < rw - padEdge; x++) {
       if (grayArr[y * rw + x] < binThresh) {
@@ -1466,8 +1554,10 @@ async function recognizeStudentId(pageCanvas, tableBox, formType) {
 
   let tx1 = 0, ty1 = 0, tw = rw, th = rh;
   const inkW = maxX - minX, inkH = maxY - minY;
-  if (inkW >= 4 && inkH >= 4 && inkW <= rw * 0.75 && inkH <= rh * 0.60) {
-    const mPad = Math.max(6, Math.round(inkH * 0.45));
+  const maxInkWFrac = formType === 'profile' ? 0.88 : 0.75;
+  const maxInkHFrac = formType === 'profile' ? 0.94 : 0.60;
+  if (inkW >= 4 && inkH >= 4 && inkW <= rw * maxInkWFrac && inkH <= rh * maxInkHFrac) {
+    const mPad = Math.max(5, Math.round(inkH * 0.40));
     tx1 = Math.max(0, minX - mPad);
     ty1 = Math.max(0, minY - mPad);
     tw = Math.min(rw - tx1, inkW + 2 * mPad);
@@ -1927,8 +2017,9 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
     }
   }
 
-  // 另存一份高解析「整頁原圖」（寬 1800px）供微調視窗隨時一鍵切換重框且保持清晰
-  const fpScale = Math.min(1, 1800 / hiPageCanvas.width);
+  // 另存一份高解析「整頁原圖」（電腦版寬 2400px、iOS 1800px）供微調視窗切換他張照片並區域放大時維持高清晰度
+  const fpMaxW = isIOSDevice() ? 1800 : 2400;
+  const fpScale = Math.min(1, fpMaxW / hiPageCanvas.width);
   const fullPageCanvas = makeCanvas(hiPageCanvas.width * fpScale, hiPageCanvas.height * fpScale);
   const fpctx = fullPageCanvas.getContext('2d'); fpctx.imageSmoothingEnabled = true; fpctx.imageSmoothingQuality = 'high';
   fpctx.drawImage(hiPageCanvas, 0, 0, fullPageCanvas.width, fullPageCanvas.height);
@@ -1954,7 +2045,7 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
     confirmed: false,
     photoUri: formattedCanvas.toDataURL('image/jpeg', 0.96),
     rawAdjUri: rawAdjCanvas.toDataURL('image/jpeg', 0.94),
-    fullPageUri: fullPageCanvas.toDataURL('image/jpeg', 0.88),
+    fullPageUri: fullPageCanvas.toDataURL('image/jpeg', 0.91),
     initCrop,
     idUri: ocr.idUri
   };
@@ -2434,16 +2525,24 @@ function setupModalCanvasForImg(img) {
   dispH = Math.max(60, Math.round(activeImg.naturalHeight * sc));
   cropCanvas.width = dispW; cropCanvas.height = dispH;
   const btn = document.getElementById('fullPageToggleBtn');
-  if (btn) btn.textContent = isFullPageMode ? '🔍 切回大頭照特寫區' : '📄 切換整頁原圖重框';
+  if (btn) btn.textContent = isFullPageMode ? '🔍 放大目前框選區微調' : '📄 切換整頁原圖重框';
   syncZoomSlider();
   drawModal();
+}
+
+function loadImgFromUri(uri) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.src = uri;
+  });
 }
 
 function updateModalAutoRotHint() {
   const autoHint = document.getElementById('modalAutoRotHint');
   if (!autoHint || activeIdx < 0) return;
   const ra = items[activeIdx]?.rollAngle || 0;
-  if (!isFullPageMode && Math.abs(ra) >= 0.4) {
+  if (!isFullPageMode && !modalCustomZoomUri && Math.abs(ra) >= 0.4) {
     autoHint.style.display = 'block';
     autoHint.textContent = `✓ 系統已自動擺正 ${ra > 0 ? '+' : ''}${ra.toFixed(1)}° 並驗正（背景表格傾斜屬正常現象，下方滑桿可再微調）`;
   } else {
@@ -2480,8 +2579,10 @@ window.appOpenModal = async (idx) => {
   activeIdx = idx;
   const st = cardStates[idx];
   isFullPageMode = !!st.fullPage;
+  modalCustomZoomUri = st.customRawUri || null;
+  modalFullDraftBackup = st.fullDraftBackup ? { ...st.fullDraftBackup } : null;
   draft = { x: st.x, y: st.y, w: st.w, h: st.h, rot: st.rot };
-  modalBaseW = isFullPageMode ? 0.16 : Math.max(0.05, items[idx].initCrop.w);
+  modalBaseW = isFullPageMode ? 0.16 : Math.max(0.05, st.customBaseW || items[idx].initCrop.w);
   document.getElementById('modalTitle').textContent = `✂ 第 ${items[idx].page} 頁（${items[idx].stem}.jpg）`;
   updateModalAutoRotHint();
   updateNextIssueBtn();
@@ -2489,33 +2590,60 @@ window.appOpenModal = async (idx) => {
   document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
   const img = isFullPageMode
     ? await loadImgCached(fullPageImgCache, idx, items[idx].fullPageUri)
-    : await loadImgCached(rawImgCache, idx, items[idx].rawAdjUri);
+    : (modalCustomZoomUri ? await loadImgFromUri(modalCustomZoomUri) : await loadImgCached(rawImgCache, idx, items[idx].rawAdjUri));
   document.getElementById('cropModal').classList.add('open');
   requestAnimationFrame(() => setupModalCanvasForImg(img));
 };
 
 window.appToggleFullPage = async () => {
   if (activeIdx < 0) return;
-  isFullPageMode = !isFullPageMode;
-  updateModalAutoRotHint();
-  if (isFullPageMode) {
+  if (!isFullPageMode) {
+    // 切進整頁原圖重框：若先前曾在整頁框過，自動停在上次框的位置方便繼續移動
+    isFullPageMode = true;
+    updateModalAutoRotHint();
     const img = await loadImgCached(fullPageImgCache, activeIdx, items[activeIdx].fullPageUri);
-    const isProf = items[activeIdx].formType === 'profile';
-    // 預設把綠框先放到整頁的大頭照常見區，方便拖曳微調
-    const boxW = 0.16;
-    const boxH = boxW * (img.naturalWidth / img.naturalHeight) / TARGET_RATIO;
-    draft = { x: isProf ? 0.52 : 0.06, y: isProf ? 0.56 : 0.44, w: boxW, h: Math.min(0.45, boxH), rot: 0 };
-    modalBaseW = boxW;
-    document.getElementById('modalRotSlider').value = 0;
-    document.getElementById('modalRotVal').textContent = '0°';
+    if (modalFullDraftBackup) {
+      draft = { ...modalFullDraftBackup };
+      modalBaseW = Math.max(0.05, draft.w);
+    } else {
+      const isProf = items[activeIdx].formType === 'profile';
+      const boxW = 0.16;
+      const boxH = boxW * (img.naturalWidth / img.naturalHeight) / TARGET_RATIO;
+      draft = { x: isProf ? 0.52 : 0.06, y: isProf ? 0.56 : 0.44, w: boxW, h: Math.min(0.45, boxH), rot: 0 };
+      modalBaseW = boxW;
+    }
+    document.getElementById('modalRotSlider').value = draft.rot;
+    document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
     setupModalCanvasForImg(img);
   } else {
-    const img = await loadImgCached(rawImgCache, activeIdx, items[activeIdx].rawAdjUri);
-    draft = { ...items[activeIdx].initCrop, rot: 0 };
-    modalBaseW = Math.max(0.05, items[activeIdx].initCrop.w);
+    // 從整頁原圖「放大目前框選區微調」：以使用者剛剛新框的區域（例如上面那張照片）為中心裁出高解析放大特寫，絕不跳回 AI 原本抓的圖！
+    const fullImg = activeImg || await loadImgCached(fullPageImgCache, activeIdx, items[activeIdx].fullPageUri);
+    const nw = fullImg.naturalWidth, nh = fullImg.naturalHeight;
+    const src = (draft && draft.rot !== 0) ? renderRotatedRaw(fullImg, draft.rot) : fullImg;
+    const bx = draft.x * nw, by = draft.y * nh, bw = draft.w * nw, bh = draft.h * nh;
+    const padX = Math.round(bw * 0.38), padY = Math.round(bh * 0.32);
+    const rx1 = Math.max(0, Math.round(bx - padX));
+    const ry1 = Math.max(0, Math.round(by - padY));
+    const rx2 = Math.min(nw, Math.round(bx + bw + padX));
+    const ry2 = Math.min(nh, Math.round(by + bh + padY));
+    const rwa = Math.max(20, rx2 - rx1), rha = Math.max(20, ry2 - ry1);
+
+    const zoomCanvas = makeCanvas(rwa, rha);
+    const zctx = zoomCanvas.getContext('2d');
+    zctx.imageSmoothingEnabled = true; zctx.imageSmoothingQuality = 'high';
+    zctx.drawImage(src, rx1, ry1, rwa, rha, 0, 0, rwa, rha);
+    const customUri = zoomCanvas.toDataURL('image/jpeg', 0.95);
+    const zoomImg = await loadImgFromUri(customUri);
+
+    modalFullDraftBackup = { ...draft };
+    modalCustomZoomUri = customUri;
+    isFullPageMode = false;
+    draft = { x: (bx - rx1) / rwa, y: (by - ry1) / rha, w: bw / rwa, h: bh / rha, rot: 0 };
+    modalBaseW = Math.max(0.05, draft.w);
     document.getElementById('modalRotSlider').value = 0;
     document.getElementById('modalRotVal').textContent = '0°';
-    setupModalCanvasForImg(img);
+    updateModalAutoRotHint();
+    setupModalCanvasForImg(zoomImg);
   }
 };
 
@@ -2528,6 +2656,8 @@ window.appCloseModal = () => {
 window.appResetModal = async () => {
   if (activeIdx < 0) return;
   isFullPageMode = false;
+  modalCustomZoomUri = null;
+  modalFullDraftBackup = null;
   updateModalAutoRotHint();
   draft = { ...items[activeIdx].initCrop, rot: 0 };
   modalBaseW = Math.max(0.05, items[activeIdx].initCrop.w);
@@ -2759,7 +2889,14 @@ document.querySelectorAll('.nudge-hold').forEach(btn => {
 
 function commitModalDraft() {
   if (activeIdx < 0 || !draft) return;
-  cardStates[activeIdx] = { ...draft, fullPage: isFullPageMode, dirty: true };
+  cardStates[activeIdx] = {
+    ...draft,
+    fullPage: isFullPageMode,
+    customRawUri: isFullPageMode ? null : modalCustomZoomUri,
+    customBaseW: isFullPageMode ? null : (modalCustomZoomUri ? modalBaseW : null),
+    fullDraftBackup: modalFullDraftBackup ? { ...modalFullDraftBackup } : null,
+    dirty: true
+  };
   const c = makeCanvas(TARGET_W, TARGET_H);
   c.getContext('2d').drawImage(liveCanvas, 0, 0);
   renderedCanvases[activeIdx] = c;
@@ -2864,6 +3001,87 @@ window.appDownloadZip = () => {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 };
+
+// ==================== PWA 安裝與 Android 系統分享（LINE 分享 PDF 直接匯入） ====================
+let deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  document.getElementById('pwaInstallBtn')?.classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+  deferredPwaPrompt = null;
+  document.getElementById('pwaInstallBtn')?.classList.remove('show');
+});
+window.appInstallPwa = async () => {
+  if (!deferredPwaPrompt) return;
+  deferredPwaPrompt.prompt();
+  try { await deferredPwaPrompt.userChoice; } catch (_) {}
+  deferredPwaPrompt = null;
+  document.getElementById('pwaInstallBtn')?.classList.remove('show');
+};
+
+function consumeSharedFilesFromIDB() {
+  return new Promise((resolve) => {
+    if (!('indexedDB' in window)) return resolve([]);
+    try {
+      const req = indexedDB.open('isha-share-target-db', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('pending_files')) db.createObjectStore('pending_files');
+      };
+      req.onerror = () => resolve([]);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('pending_files')) { db.close(); return resolve([]); }
+        const tx = db.transaction('pending_files', 'readwrite');
+        const store = tx.objectStore('pending_files');
+        const getReq = store.get('latest');
+        getReq.onsuccess = () => {
+          const rec = getReq.result;
+          // 讀出後立即清空 IndexedDB 暫存，避免超大 PDF 佔用手機儲存空間
+          store.clear();
+          const files = (rec && Array.isArray(rec.files) && (Date.now() - (rec.ts || 0) < 10 * 60 * 1000)) ? rec.files : [];
+          tx.oncomplete = () => { db.close(); resolve(files); };
+          tx.onerror = () => { db.close(); resolve(files); };
+        };
+        getReq.onerror = () => { db.close(); resolve([]); };
+      };
+    } catch (_) {
+      resolve([]);
+    }
+  });
+}
+
+(async function initPwaAndShareTarget() {
+  if ((location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && 'serviceWorker' in navigator) {
+    try {
+      await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    } catch (err) {
+      console.warn('Service Worker 註冊失敗:', err);
+    }
+  }
+  const params = new URLSearchParams(location.search);
+  const sharedFlag = params.get('shared');
+  const sharedFiles = await consumeSharedFilesFromIDB();
+  const banner = document.getElementById('shareBanner');
+  if (sharedFiles.length > 0) {
+    handleFiles(sharedFiles);
+    if (banner) {
+      const names = sharedFiles.map(f => `${escapeHtml(f.name || '已分享檔案')} (${(f.size / 1024 / 1024).toFixed(2)} MB)`).join('、');
+      banner.innerHTML = `<span>✅ 已透過手機分享載入：<b>${names}</b><br>請確認表單為「電測」或「學員基本資料表」後，點下方「⚡ 一鍵自動裁切與編號」即可開始！</span>`;
+      banner.classList.add('show');
+    }
+  } else if (sharedFlag === 'empty' || sharedFlag === 'err') {
+    if (banner) {
+      banner.innerHTML = `<span>⚠️ 剛才分享進來的檔案未能讀取（請確認在 LINE 內先下載 PDF 再點「分享」，或改點下方直接上傳）。</span>`;
+      banner.classList.add('show');
+    }
+  }
+  if (sharedFlag || params.has('share-target')) {
+    try { history.replaceState({}, '', location.pathname); } catch (_) {}
+  }
+})();
 </script>
 </body>
 </html>
