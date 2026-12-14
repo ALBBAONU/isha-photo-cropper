@@ -104,6 +104,7 @@ body.only-issues .card[data-state="confirmed"]{display:none}
 .guide-overlay{position:absolute;inset:0;pointer-events:none;display:none}
 body.show-guides .guide-overlay{display:block}
 .g-top{position:absolute;left:0;right:0;top:9.5%;border-top:1.5px dashed #111}
+.g-eye{position:absolute;left:0;right:0;top:44.5%;border-top:1.5px dashed rgba(56,152,236,0.85)}
 .g-mid{position:absolute;top:0;bottom:0;left:50%;border-left:1.5px dashed rgba(226,75,74,0.85)}
 .g-chin{position:absolute;left:0;right:0;top:79%;border-top:1.5px dashed #2E7D32}
 .id-snip{background:var(--soft);border:1px dashed var(--line-strong);border-radius:6px;padding:8px;text-align:center}
@@ -129,8 +130,12 @@ body.show-guides .guide-overlay{display:block}
 .modal-hdr{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
 .modal-hdr-left{display:flex;align-items:center;gap:10px;min-width:0}
 .modal-hdr h2{font-size:15px;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini-preview-wrap{display:none;position:relative;height:56px;aspect-ratio:413/531;background:#1F2523;border-radius:4px;overflow:hidden;border:1px solid var(--line-strong);flex-shrink:0}
+.mini-preview-wrap{display:none;position:relative;width:100%;max-height:100%;aspect-ratio:413/531;background:#1F2523;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,0.28);flex-shrink:0}
 .mini-preview-wrap canvas{width:100%;height:100%;display:block}
+.mobile-dual-stage{display:contents}
+.mob-preview-col{display:none}
+.mob-preview-lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,0.76);margin-bottom:4px;white-space:nowrap;flex-shrink:0}
+.mob-dual-hint{display:none;font-size:11px;color:var(--muted);font-weight:700}
 .modal-hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .modal-close{border:none;background:none;font-size:22px;cursor:pointer;color:var(--muted);padding:4px 8px}
 .modal-body{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,0.85fr);gap:18px;align-items:start}
@@ -198,30 +203,35 @@ body.view-mobile .crop-btn,
 body.view-mobile .confirm-btn{min-height:44px;font-size:13px}
 body.view-mobile .mobile-dock.show{display:flex}
 
-/* 手機版全螢幕微調 Modal */
+/* 手機版全螢幕微調 Modal（方案 B：左超大成品預覽＋右拉框並排對照） */
 body.view-mobile .modal-bg{padding:0}
 body.view-mobile .modal-box{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;overflow:hidden}
-body.view-mobile .modal-hdr{padding:8px 12px;flex-shrink:0}
+body.view-mobile .modal-hdr{padding:6px 12px;flex-shrink:0}
 body.view-mobile .modal-hdr h2{font-size:13px}
-body.view-mobile .mini-preview-wrap{display:block}
-body.view-mobile .modal-body{flex:1;min-height:0;padding:8px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+body.view-mobile .modal-body{flex:1;min-height:0;padding:6px 8px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 body.view-mobile .modal-editor-col{flex:1;min-height:0;display:flex;flex-direction:column}
-body.view-mobile .editor-tip{padding:5px 8px;margin-bottom:6px;font-size:11px}
+body.view-mobile .editor-tip{padding:4px 8px;margin-bottom:6px;font-size:11px;flex-shrink:0}
 body.view-mobile .editor-tip .tip-text{display:none}
-body.view-mobile .canvas-stage{flex:1;min-height:0;padding:6px;border-radius:8px}
+body.view-mobile .mob-dual-hint{display:inline}
+body.view-mobile .mobile-dual-stage{display:grid;grid-template-columns:48fr 52fr;gap:8px;flex:1;min-height:0;align-items:stretch}
+body.view-mobile .mob-preview-col{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1C2220;border-radius:8px;padding:6px;min-width:0;min-height:0;overflow:hidden}
+body.view-mobile .mini-preview-wrap{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100% - 18px);aspect-ratio:413/531}
+body.view-mobile #cropModal.fullpage-mode .mobile-dual-stage{grid-template-columns:1fr}
+body.view-mobile #cropModal.fullpage-mode .mob-preview-col{display:none}
+body.view-mobile .canvas-stage{flex:1;min-width:0;min-height:0;padding:5px;border-radius:8px;overflow:hidden}
 body.view-mobile #cropCanvas{max-height:100%;max-width:100%}
-body.view-mobile .preview-pane{flex-shrink:0;padding:8px 10px;gap:7px;border-radius:8px}
+body.view-mobile .preview-pane{flex-shrink:0;padding:7px 10px;gap:6px;border-radius:8px}
 body.view-mobile .preview-pane h3,
 body.view-mobile .live-preview-box,
 body.view-mobile .kb-hint{display:none}
 body.view-mobile .ctrl-row{font-size:12px}
-body.view-mobile .ctrl-row input[type="range"]{height:30px}
+body.view-mobile .ctrl-row input[type="range"]{height:28px}
 body.view-mobile .nudge-group{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-body.view-mobile .nbtn{min-height:40px;font-size:12px;padding:4px 6px}
+body.view-mobile .nbtn{min-height:38px;font-size:12px;padding:4px 6px}
 body.view-mobile .nbtn.pc-zoom-btn{display:none}
-body.view-mobile .modal-ftr{padding:8px 10px calc(8px + env(safe-area-inset-bottom, 0px));flex-shrink:0;gap:6px;flex-wrap:nowrap}
-body.view-mobile .modal-ftr .ubtn{min-height:44px;padding:0 10px;font-size:12px;justify-content:center;flex:1}
-body.view-mobile .modal-ftr-right{flex:2.2;gap:6px;flex-wrap:nowrap}
+body.view-mobile .modal-ftr{padding:7px 8px calc(7px + env(safe-area-inset-bottom, 0px));flex-shrink:0;gap:6px;flex-wrap:nowrap}
+body.view-mobile .modal-ftr .ubtn{min-height:44px;padding:0 8px;font-size:12px;justify-content:center;flex:1}
+body.view-mobile .modal-ftr-right{flex:2.4;gap:6px;flex-wrap:nowrap}
 body.view-mobile .modal-ftr .pc-cancel-btn{display:none}
 @media (max-width:760px){body.view-pc .modal-body{grid-template-columns:1fr}}
 </style>
@@ -331,10 +341,6 @@ body.view-mobile .modal-ftr .pc-cancel-btn{display:none}
   <div class="modal-box">
     <div class="modal-hdr">
       <div class="modal-hdr-left">
-        <div class="mini-preview-wrap" title="即時成品預覽 (413 × 531)">
-          <canvas id="mobileMiniPreview" width="413" height="531"></canvas>
-          <div class="live-guides"><div class="g-top"></div><div class="g-mid"></div><div class="g-chin"></div></div>
-        </div>
         <h2 id="modalTitle">✂ 手動拉框微調</h2>
       </div>
       <div class="modal-hdr-right">
@@ -345,16 +351,26 @@ body.view-mobile .modal-ftr .pc-cancel-btn{display:none}
       <div class="modal-editor-col">
         <div class="editor-tip" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <span class="tip-text"><b>操作方式：</b>拖動綠框的 <b>左右紅色把手</b>、上下把手或四角調整留白，或按住綠框中間平移；滾輪可縮放。</span>
+          <span class="mob-dual-hint">左看成品對齊 · 右拖綠框</span>
           <button type="button" id="fullPageToggleBtn" class="nbtn" style="border-color:var(--primary);color:var(--primary);padding:5px 10px" onclick="window.appToggleFullPage()">📄 切換整頁原圖重框</button>
         </div>
-        <div class="canvas-stage"><canvas id="cropCanvas"></canvas></div>
+        <div class="mobile-dual-stage">
+          <div class="mob-preview-col">
+            <div class="mob-preview-lbl">即時成品 (413×531)</div>
+            <div class="mini-preview-wrap" title="即時成品預覽 (413 × 531)">
+              <canvas id="mobileMiniPreview" width="413" height="531"></canvas>
+              <div class="live-guides"><div class="g-top"></div><div class="g-eye"></div><div class="g-mid"></div><div class="g-chin"></div></div>
+            </div>
+          </div>
+          <div class="canvas-stage"><canvas id="cropCanvas"></canvas></div>
+        </div>
       </div>
       <div class="preview-pane">
         <h3 style="font-size:13px">即時預覽成品 (413 × 531)</h3>
         <div class="live-preview-box">
           <div class="live-preview-stage">
             <canvas id="livePreviewCanvas" width="413" height="531"></canvas>
-            <div class="live-guides"><div class="g-top"></div><div class="g-mid"></div><div class="g-chin"></div></div>
+            <div class="live-guides"><div class="g-top"></div><div class="g-eye"></div><div class="g-mid"></div><div class="g-chin"></div></div>
           </div>
         </div>
         <label class="lock-row"><input type="checkbox" id="lockRatioChk" checked> 鎖定標準比例 (413 : 531)</label>
@@ -421,7 +437,7 @@ let selectedFiles = [], outputDpi = 600, preferSlot = 'best', formMode = 'exam',
 let viewMode = 'pc', sortMode = 'issue', onlyIssuesMode = false;
 let faceLandmarker = null, ocrWorker = null;
 let items = [], cardStates = [], selectedMask = [], rawImgCache = {}, fullPageImgCache = {}, renderedCanvases = {};
-let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, modalCustomZoomUri = null, modalFullDraftBackup = null, dragMode = null, dragStart = null, activePointerId = null, dispW = 0, dispH = 0, modalBaseW = 0.5;
+let activeIdx = -1, draft = null, activeImg = null, isFullPageMode = false, modalCustomZoomUri = null, modalFullDraftBackup = null, modalTouched = false, dragMode = null, dragStart = null, activePointerId = null, dispW = 0, dispH = 0, modalBaseW = 0.5;
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
@@ -2431,7 +2447,7 @@ function buildCardHtml(it, idx) {
         <div class="photo-wrap">
           <div class="photo-stage">
             <img id="prevImg_${idx}" src="${prevSrc}" alt="${escapeHtml(it.stem)}">
-            <div class="guide-overlay"><div class="g-top"></div><div class="g-mid"></div><div class="g-chin"></div></div>
+            <div class="guide-overlay"><div class="g-top"></div><div class="g-eye"></div><div class="g-mid"></div><div class="g-chin"></div></div>
             <span class="edited-badge ${editedCls}" id="editedBadge_${idx}">已微調</span>
           </div>
         </div>
@@ -2567,12 +2583,16 @@ function getPendingIssueIndices() {
   });
 }
 
+function syncFullPageModalClass() {
+  document.getElementById('cropModal')?.classList.toggle('fullpage-mode', !!isFullPageMode);
+}
+
 function updateNextIssueBtn() {
   const btn = document.getElementById('nextIssueBtn');
   if (!btn) return;
   const list = getPendingIssueIndices().filter(i => i !== activeIdx);
   btn.disabled = list.length === 0;
-  btn.textContent = list.length ? `下一張異常 (${list.length}) ▶` : '已無其他異常';
+  btn.textContent = list.length ? `確認並下一張 (${list.length}) ▶` : '已無其他異常';
 }
 
 window.appOpenModal = async (idx) => {
@@ -2581,9 +2601,11 @@ window.appOpenModal = async (idx) => {
   isFullPageMode = !!st.fullPage;
   modalCustomZoomUri = st.customRawUri || null;
   modalFullDraftBackup = st.fullDraftBackup ? { ...st.fullDraftBackup } : null;
+  modalTouched = false;
   draft = { x: st.x, y: st.y, w: st.w, h: st.h, rot: st.rot };
   modalBaseW = isFullPageMode ? 0.16 : Math.max(0.05, st.customBaseW || items[idx].initCrop.w);
   document.getElementById('modalTitle').textContent = `✂ 第 ${items[idx].page} 頁（${items[idx].stem}.jpg）`;
+  syncFullPageModalClass();
   updateModalAutoRotHint();
   updateNextIssueBtn();
   document.getElementById('modalRotSlider').value = draft.rot;
@@ -2597,9 +2619,11 @@ window.appOpenModal = async (idx) => {
 
 window.appToggleFullPage = async () => {
   if (activeIdx < 0) return;
+  modalTouched = true;
   if (!isFullPageMode) {
-    // 切進整頁原圖重框：若先前曾在整頁框過，自動停在上次框的位置方便繼續移動
+    // 切進整頁原圖重框：若先前曾在整頁框過，自動停在上次框的位置方便繼續移動；手機版自動暫時展開全寬方便選圖
     isFullPageMode = true;
+    syncFullPageModalClass();
     updateModalAutoRotHint();
     const img = await loadImgCached(fullPageImgCache, activeIdx, items[activeIdx].fullPageUri);
     if (modalFullDraftBackup) {
@@ -2614,9 +2638,9 @@ window.appToggleFullPage = async () => {
     }
     document.getElementById('modalRotSlider').value = draft.rot;
     document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
-    setupModalCanvasForImg(img);
+    requestAnimationFrame(() => setupModalCanvasForImg(img));
   } else {
-    // 從整頁原圖「放大目前框選區微調」：以使用者剛剛新框的區域（例如上面那張照片）為中心裁出高解析放大特寫，絕不跳回 AI 原本抓的圖！
+    // 從整頁原圖「放大目前框選區微調」：以使用者剛剛新框的區域為中心裁出高解析放大特寫，並恢復手機雙圖並排！
     const fullImg = activeImg || await loadImgCached(fullPageImgCache, activeIdx, items[activeIdx].fullPageUri);
     const nw = fullImg.naturalWidth, nh = fullImg.naturalHeight;
     const src = (draft && draft.rot !== 0) ? renderRotatedRaw(fullImg, draft.rot) : fullImg;
@@ -2638,12 +2662,13 @@ window.appToggleFullPage = async () => {
     modalFullDraftBackup = { ...draft };
     modalCustomZoomUri = customUri;
     isFullPageMode = false;
+    syncFullPageModalClass();
     draft = { x: (bx - rx1) / rwa, y: (by - ry1) / rha, w: bw / rwa, h: bh / rha, rot: 0 };
     modalBaseW = Math.max(0.05, draft.w);
     document.getElementById('modalRotSlider').value = 0;
     document.getElementById('modalRotVal').textContent = '0°';
     updateModalAutoRotHint();
-    setupModalCanvasForImg(zoomImg);
+    requestAnimationFrame(() => setupModalCanvasForImg(zoomImg));
   }
 };
 
@@ -2655,20 +2680,23 @@ window.appCloseModal = () => {
 
 window.appResetModal = async () => {
   if (activeIdx < 0) return;
+  modalTouched = true;
   isFullPageMode = false;
   modalCustomZoomUri = null;
   modalFullDraftBackup = null;
+  syncFullPageModalClass();
   updateModalAutoRotHint();
   draft = { ...items[activeIdx].initCrop, rot: 0 };
   modalBaseW = Math.max(0.05, items[activeIdx].initCrop.w);
   document.getElementById('modalRotSlider').value = 0;
   document.getElementById('modalRotVal').textContent = '0°';
   const img = await loadImgCached(rawImgCache, activeIdx, items[activeIdx].rawAdjUri);
-  setupModalCanvasForImg(img);
+  requestAnimationFrame(() => setupModalCanvasForImg(img));
 };
 
 window.appModalRot = (v) => {
   if (!draft) return;
+  modalTouched = true;
   draft.rot = parseFloat(v);
   document.getElementById('modalRotVal').textContent = `${draft.rot}°`;
   drawModal();
@@ -2676,6 +2704,7 @@ window.appModalRot = (v) => {
 
 window.appModalZoom = (v) => {
   if (!draft || !modalBaseW) return;
+  modalTouched = true;
   const pct = Math.max(55, Math.min(200, parseFloat(v) || 100));
   document.getElementById('modalZoomVal').textContent = `${Math.round(pct)}%`;
   const targetW = modalBaseW / (pct / 100);
@@ -2708,9 +2737,10 @@ function clampDraft() {
   draft.y = Math.max(0, Math.min(1 - draft.h, draft.y));
 }
 
-window.appNudge = (dx, dy) => { if (!draft) return; draft.x += dx / dispW; draft.y += dy / dispH; clampDraft(); drawModal(); };
+window.appNudge = (dx, dy) => { if (!draft) return; modalTouched = true; draft.x += dx / dispW; draft.y += dy / dispH; clampDraft(); drawModal(); };
 window.appScale = (f) => {
   if (!draft) return;
+  modalTouched = true;
   const cx = draft.x + draft.w / 2, cy = draft.y + draft.h / 2;
   let nw = draft.w * f, nh = draft.h * f;
   if (nw > 1 || nh > 1) { const k = Math.min(1 / nw, 1 / nh); nw *= k; nh *= k; }
@@ -2751,6 +2781,7 @@ function drawModal() {
   cropCtx.save(); cropCtx.setLineDash([5, 4]); cropCtx.lineWidth = 1.2;
   cropCtx.strokeStyle = 'rgba(255,82,82,0.9)'; cropCtx.beginPath(); cropCtx.moveTo(bx + bw/2, by); cropCtx.lineTo(bx + bw/2, by + bh); cropCtx.stroke();
   cropCtx.strokeStyle = 'rgba(255,255,255,0.85)'; cropCtx.beginPath(); cropCtx.moveTo(bx, by + bh*0.095); cropCtx.lineTo(bx + bw, by + bh*0.095); cropCtx.stroke();
+  cropCtx.strokeStyle = 'rgba(56,152,236,0.85)'; cropCtx.beginPath(); cropCtx.moveTo(bx, by + bh*0.445); cropCtx.lineTo(bx + bw, by + bh*0.445); cropCtx.stroke();
   cropCtx.strokeStyle = 'rgba(105,240,174,0.9)'; cropCtx.beginPath(); cropCtx.moveTo(bx, by + bh*0.79); cropCtx.lineTo(bx + bw, by + bh*0.79); cropCtx.stroke();
   cropCtx.restore();
   for (const h of getHandles(bx, by, bw, bh)) {
@@ -2844,6 +2875,7 @@ cropCanvas.addEventListener('pointermove', (e) => {
     }
     bx = x1; by = y1; bw = nw; bh = nh;
   }
+  modalTouched = true;
   draft.x = bx / dispW; draft.y = by / dispH; draft.w = bw / dispW; draft.h = bh / dispH;
   clampDraft(); syncZoomSlider(); drawModal();
 });
@@ -2887,45 +2919,54 @@ document.querySelectorAll('.nudge-hold').forEach(btn => {
   btn.addEventListener('pointerleave', stopNudgeHold);
 });
 
-function commitModalDraft() {
+function commitModalDraft(forceSaveCrop = true) {
   if (activeIdx < 0 || !draft) return;
-  cardStates[activeIdx] = {
-    ...draft,
-    fullPage: isFullPageMode,
-    customRawUri: isFullPageMode ? null : modalCustomZoomUri,
-    customBaseW: isFullPageMode ? null : (modalCustomZoomUri ? modalBaseW : null),
-    fullDraftBackup: modalFullDraftBackup ? { ...modalFullDraftBackup } : null,
-    dirty: true
-  };
-  const c = makeCanvas(TARGET_W, TARGET_H);
-  c.getContext('2d').drawImage(liveCanvas, 0, 0);
-  renderedCanvases[activeIdx] = c;
-  const prevEl = document.getElementById(`prevImg_${activeIdx}`);
-  if (prevEl) prevEl.src = c.toDataURL('image/jpeg', 0.94);
-  document.getElementById(`editedBadge_${activeIdx}`)?.classList.add('show');
+  if (forceSaveCrop || modalTouched) {
+    cardStates[activeIdx] = {
+      ...draft,
+      fullPage: isFullPageMode,
+      customRawUri: isFullPageMode ? null : modalCustomZoomUri,
+      customBaseW: isFullPageMode ? null : (modalCustomZoomUri ? modalBaseW : null),
+      fullDraftBackup: modalFullDraftBackup ? { ...modalFullDraftBackup } : null,
+      dirty: true
+    };
+    const c = makeCanvas(TARGET_W, TARGET_H);
+    c.getContext('2d').drawImage(liveCanvas, 0, 0);
+    renderedCanvases[activeIdx] = c;
+    const prevEl = document.getElementById(`prevImg_${activeIdx}`);
+    if (prevEl) prevEl.src = c.toDataURL('image/jpeg', 0.94);
+    document.getElementById(`editedBadge_${activeIdx}`)?.classList.add('show');
+  }
   items[activeIdx].confirmed = true;
+  modalTouched = false;
   refreshCardVisual(activeIdx);
   updateStatsHeader();
 }
 
 window.appApplyModal = () => {
-  commitModalDraft();
+  commitModalDraft(true);
   window.appCloseModal();
 };
 
-window.appNextIssue = (dir = 1) => {
+window.appNextIssue = (dir = 1, autoConfirm = true) => {
   const list = getPendingIssueIndices();
-  if (!list.length) return;
-  const pos = list.indexOf(activeIdx);
   let target;
-  if (pos >= 0) {
-    if (list.length <= 1) return;
-    target = list[(pos + (dir >= 0 ? 1 : -1) + list.length) % list.length];
-  } else {
-    target = dir >= 0 ? list[0] : list[list.length - 1];
+  if (list.length) {
+    const pos = list.indexOf(activeIdx);
+    if (pos >= 0) {
+      if (list.length > 1) target = list[(pos + (dir >= 0 ? 1 : -1) + list.length) % list.length];
+    } else {
+      target = dir >= 0 ? list[0] : list[list.length - 1];
+    }
+  }
+  // 按「確認並下一張」時，先將目前這張套用微調（若有動過）並標記為已確認（無異常），再無縫跳往下一張異常！
+  if (autoConfirm && activeIdx >= 0 && draft) {
+    commitModalDraft(false);
   }
   if (target !== undefined && target !== activeIdx) {
     window.appOpenModal(target);
+  } else if (autoConfirm) {
+    window.appCloseModal();
   }
 };
 
@@ -2943,8 +2984,8 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown') { e.preventDefault(); window.appNudge(0, step); }
   else if (e.key === '+' || e.key === '=') { e.preventDefault(); window.appScale(0.95); }
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); window.appScale(1.05); }
-  else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); window.appNextIssue(1); }
-  else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.appNextIssue(-1); }
+  else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); window.appNextIssue(1, true); }
+  else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.appNextIssue(-1, false); }
 });
 
 function base64ToUint8(dataUri) {
