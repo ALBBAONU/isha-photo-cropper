@@ -1884,13 +1884,60 @@ function scanExamFaces(pageCanvas, tableBox) {
   return { faces, roiCanvas, roiX1, roiY1, roiX2, roiY2, rw, rh };
 }
 
+function isGrayscalePhotoCanvasJS(formattedCanvas) {
+  // 色偏免疫版「彩色實體照 vs 黑白列印照」偵測：先量背景紙張色偏，再量臉部與身體中央扣除色偏後的真實色度，
+  // 徹底區分「電腦黑白列印在表單上的灰階照片」與「真實彩色實體大頭照」（即使紙張略泛黃也不誤判！）
+  const W = formattedCanvas.width, H = formattedCanvas.height;
+  const data = formattedCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const bgRG = [], bgGB = [], bgRB = [];
+  for (let y = Math.round(H * 0.04); y < Math.round(H * 0.24); y += 3) {
+    for (const [xa, xb] of [[Math.round(W * 0.03), Math.round(W * 0.14)], [Math.round(W * 0.86), Math.round(W * 0.97)]]) {
+      for (let x = xa; x < xb; x += 3) {
+        const i = (y * W + x) * 4;
+        bgRG.push(data[i] - data[i + 1]);
+        bgGB.push(data[i + 1] - data[i + 2]);
+        bgRB.push(data[i] - data[i + 2]);
+      }
+    }
+  }
+  const med = (arr) => { if (!arr.length) return 0; arr.sort((a, b) => a - b); return arr[Math.floor(arr.length / 2)]; };
+  const mRG = med(bgRG), mGB = med(bgGB), mRB = med(bgRB);
+
+  const adjChromas = [], rawChromas = [];
+  let adj14 = 0, raw14 = 0, tot = 0;
+  const x1 = Math.round(W * 0.22), x2 = Math.round(W * 0.78);
+  const y1 = Math.round(H * 0.20), y2 = Math.round(H * 0.82);
+  for (let y = y1; y < y2; y += 2) {
+    for (let x = x1; x < x2; x += 2) {
+      const i = (y * W + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const rc = Math.max(r, g, b) - Math.min(r, g, b);
+      const ac = Math.max(Math.abs((r - g) - mRG), Math.abs((g - b) - mGB), Math.abs((r - b) - mRB));
+      rawChromas.push(rc);
+      adjChromas.push(ac);
+      if (rc >= 14) raw14++;
+      if (ac >= 14) adj14++;
+      tot++;
+    }
+  }
+  if (!tot) return false;
+  rawChromas.sort((a, b) => a - b);
+  adjChromas.sort((a, b) => a - b);
+  const rawP90 = rawChromas[Math.floor(rawChromas.length * 0.90)];
+  const adjP90 = adjChromas[Math.floor(adjChromas.length * 0.90)];
+  const rawFrac = raw14 / tot;
+  const adjFrac = adj14 / tot;
+  return (adjP90 < 14 && adjFrac < 0.08) || (rawP90 < 14 && rawFrac < 0.06);
+}
+
 function scanProfileFaces(pageCanvas, tableBox) {
   const W = pageCanvas.width, H = pageCanvas.height;
   let stripX1, stripX2, stripY1, stripY2;
   if (tableBox) {
     stripX1 = Math.max(0, Math.round(tableBox.x + tableBox.w * 0.055));
     stripX2 = Math.min(W, Math.round(tableBox.x + tableBox.w * 1.005));
-    stripY1 = Math.max(0, Math.round(tableBox.y + tableBox.w * 0.65));
+    // 上緣略放寬至 0.625*tw（防止大頭照貼高壓過「請將相片浮貼於此反白框框處」文字時切到頭頂）
+    stripY1 = Math.max(0, Math.round(tableBox.y + tableBox.w * 0.625));
     stripY2 = Math.min(H, Math.round(tableBox.y + tableBox.w * 1.005));
     // 實線格線自適應校準：尋找「相片浮貼欄」獨有的大空白間距（>= 0.16*tw，上方為提示字欄、下方為身分證頂線），
     // 即使不同期別表單上方增減 1~2 列文字，也能自動對齊真實相片格線、絕不切掉下巴或抓到下方身分證！
@@ -1908,13 +1955,13 @@ function scanProfileFaces(pageCanvas, tableBox) {
         }
       }
       if (bestTop > 0 && bestBot > bestTop) {
-        stripY1 = Math.max(0, Math.round(bestTop - tableBox.w * 0.095));
+        stripY1 = Math.max(0, Math.round(bestTop - tableBox.w * 0.125));
         stripY2 = Math.min(H, Math.round(bestBot + tableBox.w * 0.012));
       }
     }
   } else {
     stripX1 = Math.round(W * 0.08); stripX2 = Math.round(W * 0.96);
-    stripY1 = Math.round(H * 0.56); stripY2 = Math.round(H * 0.80);
+    stripY1 = Math.round(H * 0.54); stripY2 = Math.round(H * 0.80);
   }
   const stripW = Math.max(40, stripX2 - stripX1), stripH = Math.max(40, stripY2 - stripY1);
   const hits = [];
@@ -1956,13 +2003,15 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
 
   if (actualForm === 'profile') {
     if (!profileScan) profileScan = scanProfileFaces(pageCanvas, tableBox);
-    if (profileScan.hits.length > 0) {
-      const scored = profileScan.hits.map(h => ({
-        slot: h.slot,
-        cand: composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, h.pagePts, h.slotBounds)
-      }));
-      scored.sort((a, b) => b.cand.score - a.cand.score);
-      const best = scored[0];
+    const allScored = profileScan.hits.map(h => {
+      const cand = composeSingleFaceCandidateJS(pageCanvas, hiPageCanvas, h.pagePts, h.slotBounds);
+      return { slot: h.slot, cand, isGray: isGrayscalePhotoCanvasJS(cand.formattedCanvas) };
+    });
+    // 完全略過表單上電腦列印的黑白／灰階照片（無論在哪一格），只挑選真實貼附的彩色實體大頭照！
+    const colorScored = allScored.filter(s => !s.isGray);
+    if (colorScored.length > 0) {
+      colorScored.sort((a, b) => b.cand.score - a.cand.score);
+      const best = colorScored[0];
       formattedCanvas = best.cand.formattedCanvas;
       rawAdjCanvas = best.cand.rawAdjCanvas;
       initCrop = best.cand.initCrop;
@@ -1971,7 +2020,11 @@ async function processSinglePage(rawDetCanvas, rawHiCanvas, pageNum) {
       warnings.push(...best.cand.warnings);
     } else {
       photoMethod = 'fallback';
-      warnings.push('相片浮貼欄未偵測到清晰人臉，請點「✂ 拉框微調」手動調整');
+      if (allScored.length > 0) {
+        warnings.push('僅偵測到黑白列印照（已自動略過），請確認是否缺少實體彩照');
+      } else {
+        warnings.push('相片浮貼欄未偵測到清晰人臉，請點「✂ 拉框微調」手動調整');
+      }
       const { stripX1, stripY1, stripW, stripH } = profileScan;
       const sx = hiPageCanvas.width / pageCanvas.width, sy = hiPageCanvas.height / pageCanvas.height;
       formattedCanvas = makeCanvas(TARGET_W, TARGET_H);
@@ -2115,7 +2168,11 @@ function classifyItemWarnings(it) {
   const ws = it.warnings || [];
   const addUniq = (arr, msg) => { if (msg && !arr.includes(msg)) arr.push(msg); };
 
-  if (String(it.photoMethod || '').includes('fallback')) addUniq(red, '未偵測到清晰人臉，請手動拉框');
+  if (ws.some(w => w.includes('黑白'))) {
+    addUniq(red, '僅偵測到黑白列印照（已自動略過），請確認是否缺少實體彩照');
+  } else if (String(it.photoMethod || '').includes('fallback')) {
+    addUniq(red, '未偵測到清晰人臉，請手動拉框');
+  }
   if (a.faceFound === false && !String(it.photoMethod || '').includes('fallback')) addUniq(red, '成品重檢未偵測到人臉，請確認是否裁歪');
   if ((a.topDark || 0) >= AUDIT_TOP_DARK_RED || ws.some(w => w.includes('頭頂'))) addUniq(red, '頭頂極貼近上緣（可能裁到頭髮）');
   if ((a.faceFound && (a.chinYRatio >= AUDIT_CHIN_RED_HI || a.chinYRatio < AUDIT_CHIN_RED_LO)) || ws.some(w => w.includes('下巴'))) {
